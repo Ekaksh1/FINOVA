@@ -1,0 +1,5 @@
+# This file is a thin wrapper. Install dependencies from pyproject.toml:
+#   pip install -e ".[dev]"
+#
+# Or install runtime deps only:
+#   pip install -e .

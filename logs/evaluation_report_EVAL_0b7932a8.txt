@@ -1,0 +1,78 @@
+======================================================================
+FINOVA — Evaluation Report
+======================================================================
+Report ID: EVAL_0b7932a8
+Generated At: 2026-08-22T08:27:20.356565+00:00
+Seed: 42
+Transactions: 500
+Contamination: 0.05
+Score Threshold: 0.7
+
+----------------------------------------------------------------------
+PIPELINE SUMMARY
+----------------------------------------------------------------------
+  total_transactions: 504
+  reconciliation_latency_ms: 22.15
+  anomaly_latency_ms: 2373.02
+  risk_latency_ms: 28.23
+  controller_latency_ms: 2.01
+  total_latency_ms: 2723.01
+  injected_anomalies: 25
+  detected_anomalies: 25
+  high_risk_count: 5
+  critical_risk_count: 0
+  total_financial_exposure: 1095561.68
+
+----------------------------------------------------------------------
+ANOMALY DETECTION METRICS
+----------------------------------------------------------------------
+  Precision: 1.000 (target > 0.85)
+  Recall: 1.000 (target > 0.80)
+  F1-Score: 1.000 (target > 0.82)
+  AUROC: 1.000 (target > 0.90)
+  AUPRC: 1.000 (target > 0.85)
+  False Positive Rate: 0.000 (target < 0.05)
+  TP: 25, FP: 0, TN: 479, FN: 0
+  Detection Latency: 2373.02 ms
+
+----------------------------------------------------------------------
+RECONCILIATION METRICS
+----------------------------------------------------------------------
+  Reconciliation Rate: 97.8% (target > 95%)
+  False Match Rate: 4.4% (target < 1%)
+  Missing Detection Rate: 33.3% (target > 90%)
+  Duplicate Detection Rate: 100.0% (target > 95%)
+  Amount Mismatch Detection Rate: 340.0% (target > 90%)
+
+----------------------------------------------------------------------
+RISK METRICS
+----------------------------------------------------------------------
+  Tier Accuracy: 0.113 (target > 0.05)
+  High Risk: 52, Medium: 9, Low: 443, Critical: 5
+
+----------------------------------------------------------------------
+CONTROLLER METRICS
+----------------------------------------------------------------------
+  Tool Call Accuracy: 1.000 (target > 0.90)
+  Successful Calls: 8/8
+
+----------------------------------------------------------------------
+INTEGRATED SYSTEM METRICS
+----------------------------------------------------------------------
+  End-to-End Detection Rate: 1.000 (target > 0.80)
+  System False Positive Rate: 0.000 (target < 0.10)
+  Mean Time to Detect: 2723.01 ms
+  Audit Completeness: 100.0%
+  Governance Compliance: 100.0%
+
+----------------------------------------------------------------------
+ERROR ANALYSIS
+----------------------------------------------------------------------
+  No errors detected.
+
+----------------------------------------------------------------------
+RECOMMENDATIONS
+----------------------------------------------------------------------
+  - All metrics within target ranges. System is performing as expected.
+
+======================================================================
