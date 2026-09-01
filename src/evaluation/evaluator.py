@@ -1,3 +1,4 @@
+import asyncio
 import time
 import uuid
 from typing import Any, Dict, List, Optional
@@ -10,9 +11,10 @@ from src.engine.reconciliation import ReconciliationEngine
 from src.engine.anomaly_detector import AnomalyDetector
 from src.engine.risk_engine import RiskEngine
 from src.engine.controller_tool import ControllerTool
-from src.engine.ai_controller import AIFinanceController
 from src.models.schemas import Transaction
 from src.models.results import AnomalyDetectionResult, RiskAssessment, ReconciliationSummary, ReconciliationStatus, RiskLevel
+from src.persistence.supabase_repository import SupabaseRepository
+from src.llm_agent import TrueLLMAgentController
 
 
 @dataclass
@@ -172,13 +174,17 @@ class Evaluator:
             missing_count = sum(1 for gt in self.ground_truth_map.values() if gt.get("anomaly_type") == "missing_transaction")
             dup_count = sum(1 for gt in self.ground_truth_map.values() if gt.get("anomaly_type") == "duplicate_transaction")
             amount_count = sum(1 for gt in self.ground_truth_map.values() if gt.get("anomaly_type") == "amount_mismatch")
-            missing_rate = summary.missing_count / missing_count * 100.0 if missing_count > 0 else 0.0
-            dup_rate = summary.duplicate_count / dup_count * 100.0 if dup_count > 0 else 0.0
-            if matches and amount_count > 0:
+            if matches:
+                missing_txns = {m.transaction_id for m in matches if m.status == ReconciliationStatus.MISSING and m.transaction_id}
+                dup_txns = {m.transaction_id for m in matches if m.status == ReconciliationStatus.DUPLICATE and m.transaction_id}
                 amount_mismatch_txns = {m.transaction_id for m in matches if m.status == ReconciliationStatus.AMOUNT_MISMATCH and m.transaction_id}
-                amount_mismatch_rate = len(amount_mismatch_txns) / amount_count * 100.0
+                missing_rate = min(len(missing_txns) / missing_count * 100.0, 100.0) if missing_count > 0 else 0.0
+                dup_rate = min(len(dup_txns) / dup_count * 100.0, 100.0) if dup_count > 0 else 0.0
+                amount_mismatch_rate = min(len(amount_mismatch_txns) / amount_count * 100.0, 100.0) if amount_count > 0 else 0.0
             else:
-                amount_mismatch_rate = summary.amount_mismatch_count / amount_count * 100.0 if amount_count > 0 else 0.0
+                missing_rate = min(summary.missing_count / missing_count * 100.0, 100.0) if missing_count > 0 else 0.0
+                dup_rate = min(summary.duplicate_count / dup_count * 100.0, 100.0) if dup_count > 0 else 0.0
+                amount_mismatch_rate = min(summary.amount_mismatch_count / amount_count * 100.0, 100.0) if amount_count > 0 else 0.0
         return ReconciliationMetrics(
             reconciliation_rate=recon_rate,
             false_match_rate=false_match_rate,
@@ -296,19 +302,20 @@ class Evaluator:
 
 
 class EvaluationRunner:
-    def __init__(self, seed: int = 42, n_transactions: int = 500):
+    def __init__(self, seed: int = 42, n_transactions: int = 500, repository: Optional[SupabaseRepository] = None):
         self.seed = seed
         self.n_transactions = n_transactions
+        self.repository = repository
 
     def run(self) -> tuple[EvaluationReport, Dict[str, Any]]:
         start = time.perf_counter()
 
-        data_engine = FinancialDataEngine(seed=self.seed, n_transactions=self.n_transactions)
+        data_engine = FinancialDataEngine(seed=self.seed, n_transactions=self.n_transactions, repository=self.repository)
         data_engine.initialize()
         ground_truth = data_engine.ground_truth
 
         recon_start = time.perf_counter()
-        recon_engine = ReconciliationEngine(data_engine=data_engine)
+        recon_engine = ReconciliationEngine(data_engine=data_engine, repository=self.repository)
         recon_summary = recon_engine.run_full_reconciliation()
         recon_latency = (time.perf_counter() - recon_start) * 1000.0
 
@@ -316,6 +323,7 @@ class EvaluationRunner:
         detector = AnomalyDetector(
             contamination=Settings.ANOMALY_ISOLATION_FOREST_CONTAMINATION,
             score_threshold=Settings.ANOMALY_SCORE_THRESHOLD,
+            repository=self.repository,
         )
         features = detector.extract_features(data_engine.transactions, data_engine._customer_index)
         anomaly_results = detector.detect_anomalies(features)
@@ -328,13 +336,14 @@ class EvaluationRunner:
                 recon_map[m.transaction_id] = m.status.value
 
         risk_start = time.perf_counter()
-        risk_engine = RiskEngine(data_engine=data_engine)
+        risk_engine = RiskEngine(data_engine=data_engine, repository=self.repository)
         risk_assessments = []
         for txn in data_engine.transactions:
             anomaly = anomaly_map.get(txn.transaction_id)
             recon_status = recon_map.get(txn.transaction_id)
             assessment = risk_engine.calculate_risk_score(txn, anomaly, recon_status)
             risk_assessments.append(assessment)
+        risk_engine.save_assessments()
         risk_latency = (time.perf_counter() - risk_start) * 1000.0
 
         controller_tool = ControllerTool(
@@ -342,19 +351,40 @@ class EvaluationRunner:
             reconciliation_engine=recon_engine,
             anomaly_detector=detector,
             risk_engine=risk_engine,
+            repository=self.repository,
         )
-        ai_controller = AIFinanceController(controller_tool)
+        true_llm_agent = TrueLLMAgentController.for_provider(
+            Settings.LLM_PROVIDER,
+            model=Settings.LLM_MODEL,
+        )
+        true_llm_agent.bind_tool_controller(controller_tool)
 
         ctrl_start = time.perf_counter()
         top_risk = sorted(risk_assessments, key=lambda r: r.risk_score, reverse=True)[:5]
         top_ids = [r.transaction_id for r in top_risk]
         if top_ids:
-            ai_controller.investigate("analyze high risk transactions and recommend actions", {"transaction_ids": top_ids})
+            try:
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    import concurrent.futures
+                    with concurrent.futures.ThreadPoolExecutor() as pool:
+                        pool.submit(
+                            asyncio.run,
+                            true_llm_agent.investigate("analyze high risk transactions and recommend actions"),
+                        ).result()
+                else:
+                    loop.run_until_complete(
+                        true_llm_agent.investigate("analyze high risk transactions and recommend actions")
+                    )
+            except RuntimeError:
+                asyncio.run(true_llm_agent.investigate("analyze high risk transactions and recommend actions"))
             for r in top_risk[:3]:
-                rec = ai_controller.recommend(r.transaction_id)
-                ai_controller.act(r.transaction_id, rec["action"])
-                ai_controller.verify(r.transaction_id, rec["action"])
+                rec = controller_tool.recommend(r.transaction_id)
+                controller_tool.act(r.transaction_id, rec["action"])
+                controller_tool.verify(r.transaction_id, rec["action"])
         ctrl_latency = (time.perf_counter() - ctrl_start) * 1000.0
+
+        controller_tool.flush_tool_calls()
 
         total_latency = (time.perf_counter() - start) * 1000.0
 
@@ -364,7 +394,7 @@ class EvaluationRunner:
             reconciliation_summary=recon_summary,
             risk_assessments=risk_assessments,
             tool_calls=controller_tool.get_tool_call_history(),
-            audit_entries=ai_controller.get_audit_entries(),
+            audit_entries=true_llm_agent.get_audit_entries(),
             detection_latency_ms=anomaly_latency,
             end_to_end_latency_ms=total_latency,
             reconciliation_matches=recon_engine.get_matches(),

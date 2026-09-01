@@ -273,6 +273,7 @@ class TestRiskEngine:
             recon_status = recon_map.get(txn.transaction_id)
             assessment = risk_engine.calculate_risk_score(txn, anomaly, recon_status)
             assessments.append(assessment)
+        risk_engine.save_assessments()
 
         assert len(assessments) == len(engine_data.transactions)
         for a in assessments:

@@ -433,10 +433,12 @@ class SyntheticDataGenerator:
     def generate(self) -> Tuple[List[Customer], List[Merchant], List[Transaction], List[Invoice], List[Payment], List[Refund], List[Settlement], List[Account], List[PaymentMethodInfo]]:
         self.logger.info("Generating synthetic data with seed=%s, n_transactions=%s", self.seed, self.n_transactions)
 
-        self.customers = self._generate_customers(n_customers=5000)
+        n_customers = min(5000, max(100, self.n_transactions * 5))
+        n_merchants = min(500, max(20, self.n_transactions // 5))
+        self.customers = self._generate_customers(n_customers=n_customers)
         self.logger.info("  Generated %s customers", len(self.customers))
 
-        self.merchants = self._generate_merchants(n_merchants=500)
+        self.merchants = self._generate_merchants(n_merchants=n_merchants)
         self.logger.info("  Generated %s merchants", len(self.merchants))
 
         self.accounts, self.payment_methods = self._generate_accounts_and_payment_methods(self.customers)

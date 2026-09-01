@@ -29,7 +29,7 @@ pip install -r requirements.txt
 ### Run Architecture Verification
 
 ```bash
-python main.py
+python scripts/demo.py
 ```
 
 This will print the system architecture, loaded schemas, interfaces, and configuration.
@@ -47,20 +47,30 @@ FINOVA/
 │   │   └── controller_interface.py
 │   ├── engine/              # Core engines (data, reconciliation, anomaly, risk, controller)
 │   ├── evaluation/          # Evaluation & reporting
-│   └── dashboard/           # Dashboard components
+│   ├── api/                 # FastAPI REST backend
+│   │   ├── main.py          # FastAPI app entry
+│   │   └── routers/         # API route handlers
+│   ├── dashboard/           # Streamlit dashboard
+│   ├── llm_agent/           # True LLM Agent controller & providers
+│   └── persistence/         # Supabase repositories
 ├── config/
 │   └── settings.py          # System configuration
-├── data/
-│   ├── raw/                 # Raw input data
-│   ├── processed/           # Cleaned and normalized data
-│   └── generated/           # Synthetic generated data
 ├── docs/
 │   ├── architecture.md      # System architecture
 │   ├── data_contracts.md    # Inter-module data contracts
 │   └── evaluation_methodology.md  # Evaluation framework
-├── tests/                   # Unit and integration tests
+├── tests/
+│   ├── unit/                # Unit tests
+│   └── integration/         # Integration tests
+├── scripts/
+│   ├── demo.py              # Architecture verification
+│   └── run_evaluation.py    # Evaluation runner
+├── migrations/
+│   └── supabase_schema.sql  # Database schema
+├── logs/                    # Evaluation logs
 ├── requirements.txt         # Python dependencies
-└── main.py                  # Application entry point
+├── pyproject.toml           # Project metadata
+└── README.md
 ```
 
 ## Development Phases

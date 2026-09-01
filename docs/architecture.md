@@ -168,16 +168,14 @@ FINOVA/
 │   └── dashboard/           # Dashboard components
 ├── config/
 │   └── settings.py          # System configuration
-├── data/
-│   ├── raw/                 # Raw input data
-│   ├── processed/           # Cleaned and normalized data
-│   └── generated/           # Synthetic generated data
 ├── docs/
 │   ├── architecture.md      # This document
 │   ├── data_contracts.md    # Inter-module data contracts
 │   └── evaluation_methodology.md  # Evaluation framework
 ├── tests/                   # Unit and integration tests
-├── notebooks/               # Exploratory analysis
+├── scripts/
+│   ├── demo.py              # Architecture verification
+│   └── run_evaluation.py    # Evaluation runner
 ├── requirements.txt         # Python dependencies
-└── main.py                  # Application entry point
+└── README.md
 ```

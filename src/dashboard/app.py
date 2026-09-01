@@ -1,419 +1,481 @@
+"""
+FINOVA — Intelligent Financial Control & Risk Intelligence Cockpit
+Executive-grade FinTech Cockpit with Obsidian Glassmorphism, 360° Transaction Forensics,
+Sankey Reconciliation, Graph Intelligence, SOX Governance, Real-Time Webhooks & ReportLab PDF Reports.
+"""
+from __future__ import annotations
 
-
-import sys
 import os
+import sys
+import time
+import logging
+import threading
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional
 
+# Ensure project root is on sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 import streamlit as st
 import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
-from datetime import datetime, timezone
-from decimal import Decimal
 
 from config.settings import Settings
-from src.engine.data_engine import FinancialDataEngine
-from src.engine.reconciliation import ReconciliationEngine
-from src.engine.anomaly_detector import AnomalyDetector
-from src.engine.feature_extractor import FeatureExtractor
-from src.engine.risk_engine import RiskEngine
-from src.engine.controller_tool import ControllerTool
-from src.engine.ai_controller import AIFinanceController
-from src.models.results import RiskLevel
+from src.dashboard.styles import FINOVA_CSS
+from src.dashboard.components import render_top_header
+
+# View modules
+from src.dashboard.views.executive_view import render_executive_view
+from src.dashboard.views.transaction_view import render_transaction_view
+from src.dashboard.views.reconciliation_view import render_reconciliation_view
+from src.dashboard.views.risk_view import render_risk_view
+from src.dashboard.views.graph_view import render_graph_view
+from src.dashboard.views.compliance_view import render_compliance_view
+from src.dashboard.views.ai_controller_view import render_ai_controller_view
+from src.dashboard.views.webhook_view import render_webhook_view
+from src.dashboard.views.actions_view import render_actions_view
+from src.dashboard.views.audit_view import render_audit_view
+from src.dashboard.views.export_view import render_export_view
+
+try:
+    from streamlit_option_menu import option_menu
+    HAS_OPTION_MENU = True
+except ImportError:
+    HAS_OPTION_MENU = False
 
 st.set_page_config(
-    page_title="FINOVA — Financial Control & Risk Intelligence",
+    page_title="FINOVA — AI Finance Controller & Risk Intelligence",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-SIDEBAR_STATE_KEY = "finova_pipeline_ran"
-
 
 def init_session_state():
+    """Initialize all session state variables."""
     defaults = {
         "data_engine": None,
         "recon_engine": None,
         "anomaly_detector": None,
         "risk_engine": None,
         "controller_tool": None,
-        "ai_controller": None,
+        "true_llm_agent": None,
         "anomaly_results": [],
         "risk_assessments": [],
         "reconciliation_summary": None,
         "audit_entries": [],
         "tool_calls": [],
         "pipeline_ran": False,
+        "pipeline_running": False,
+        "pipeline_progress": 0,
+        "pipeline_status": "idle",
+        "pipeline_error": None,
         "seed": 42,
-        "n_transactions": 500,
+        "n_transactions": 300,
         "contamination": 0.05,
-        "score_threshold": 0.7,
+        "score_threshold": 0.70,
+        "run_ai_investigation": False,
+        "selected_scenario": "🟢 Standard Business Day",
+        "blocked_transactions": [],
+        "frozen_transactions": [],
+        "flagged_transactions": [],
+        "approved_transactions": [],
+        "ingested_files": [],
+        "latest_ai_result": None,
+        "_css_injected": False,
     }
-    for key, value in defaults.items():
+    for key, val in defaults.items():
         if key not in st.session_state:
-            st.session_state[key] = value
+            st.session_state[key] = val
 
 
-def run_pipeline():
-    seed = st.session_state.seed
-    n_transactions = st.session_state.n_transactions
-    contamination = st.session_state.contamination
-    score_threshold = st.session_state.score_threshold
-
-    data_engine = FinancialDataEngine(seed=seed, n_transactions=n_transactions)
-    data_engine.initialize()
-
-    recon_engine = ReconciliationEngine(data_engine=data_engine)
-    recon_summary = recon_engine.run_full_reconciliation()
-
-    detector = AnomalyDetector(contamination=contamination, score_threshold=score_threshold)
-    features = detector.extract_features(data_engine.transactions, data_engine._customer_index)
-    anomaly_results = detector.detect_anomalies(features)
-
-    anomaly_map = {r.transaction_id: r for r in anomaly_results}
-    recon_map = {}
-    for m in recon_engine.get_matches():
-        if m.transaction_id:
-            recon_map[m.transaction_id] = m.status.value
-
-    risk_engine = RiskEngine(data_engine=data_engine)
-    risk_assessments = []
-    for txn in data_engine.transactions:
-        anomaly = anomaly_map.get(txn.transaction_id)
-        recon_status = recon_map.get(txn.transaction_id)
-        assessment = risk_engine.calculate_risk_score(txn, anomaly, recon_status)
-        risk_assessments.append(assessment)
-
-    controller_tool = ControllerTool(
-        data_engine=data_engine,
-        reconciliation_engine=recon_engine,
-        anomaly_detector=detector,
-        risk_engine=risk_engine,
-    )
-    ai_controller = AIFinanceController(controller_tool)
-
-    top_risk = sorted(risk_assessments, key=lambda r: r.risk_score, reverse=True)[:5]
-    top_ids = [r.transaction_id for r in top_risk]
-    if top_ids:
-        ai_controller.investigate("analyze high risk transactions and recommend actions", {"transaction_ids": top_ids})
-        for r in top_risk[:3]:
-            rec = ai_controller.recommend(r.transaction_id)
-            ai_controller.act(r.transaction_id, rec["action"])
-            ai_controller.verify(r.transaction_id, rec["action"])
-
-    st.session_state.data_engine = data_engine
-    st.session_state.recon_engine = recon_engine
-    st.session_state.anomaly_detector = detector
-    st.session_state.risk_engine = risk_engine
-    st.session_state.controller_tool = controller_tool
-    st.session_state.ai_controller = ai_controller
-    st.session_state.anomaly_results = anomaly_results
-    st.session_state.risk_assessments = risk_assessments
-    st.session_state.reconciliation_summary = recon_summary
-    st.session_state.audit_entries = ai_controller.get_audit_entries()[:]
-    st.session_state.tool_calls = controller_tool.get_tool_call_history()[:]
-    st.session_state.pipeline_ran = True
+def inject_css():
+    """Inject custom Obsidian FinTech CSS styling."""
+    st.markdown(FINOVA_CSS, unsafe_allow_html=True)
 
 
-def to_dataframe(records):
-    if not records:
-        return pd.DataFrame()
-    if hasattr(records[0], "model_dump"):
-        return pd.DataFrame([r.model_dump(mode="json") for r in records])
-    return pd.DataFrame(records)
+def create_repository():
+    """Create repository instance if Supabase is configured."""
+    if Settings.SUPABASE_ENABLED:
+        try:
+            from src.persistence.supabase_repository import SupabaseRepository
+            return SupabaseRepository()
+        except Exception:
+            return None
+    return None
 
 
-def render_kpi(label, value, delta=None, help_text=None):
-    col = st.columns(1)[0]
-    with col:
-        st.metric(label=label, value=value, delta=delta, help=help_text)
+def run_pipeline_background(results_dict: dict):
+    """Execute the full FINOVA financial data and intelligence pipeline in a background thread."""
+    from src.engine.data_engine import FinancialDataEngine
+    from src.engine.reconciliation import ReconciliationEngine
+    from src.engine.anomaly_detector import AnomalyDetector
+    from src.engine.risk_engine import RiskEngine
+    from src.engine.controller_tool import ControllerTool
+    from src.llm_agent import TrueLLMAgentController
+
+    try:
+        seed = results_dict["seed"]
+        n_transactions = results_dict["n_transactions"]
+        contamination = results_dict["contamination"]
+        score_threshold = results_dict["score_threshold"]
+
+        repository = create_repository()
+
+        # Step 1: Financial Data Engine Ingestion
+        results_dict["pipeline_status_message"] = "Generating & normalizing financial records..."
+        data_engine = FinancialDataEngine(seed=seed, n_transactions=n_transactions, repository=repository)
+        data_engine.initialize()
+        results_dict["pipeline_progress"] = 25
+
+        # Step 2: 3-Way Reconciliation Matching
+        results_dict["pipeline_status_message"] = "Running 3-way reconciliation match..."
+        recon_engine = ReconciliationEngine(data_engine=data_engine, repository=repository)
+        recon_summary = recon_engine.run_full_reconciliation()
+        results_dict["pipeline_progress"] = 50
+
+        # Step 3: ML Unsupervised Anomaly Detection
+        results_dict["pipeline_status_message"] = "Extracting features & detecting ML anomalies..."
+        detector = AnomalyDetector(contamination=contamination, score_threshold=score_threshold, repository=repository)
+        features = detector.extract_features(data_engine.transactions, data_engine._customer_index)
+        anomaly_results = detector.detect_anomalies(features)
+        results_dict["pipeline_progress"] = 75
+
+        # Step 4: Multi-Factor Financial Risk Scoring
+        results_dict["pipeline_status_message"] = "Quantifying financial exposure & risk scores..."
+        anomaly_map = {r.transaction_id: r for r in anomaly_results}
+        recon_map = {}
+        for m in recon_engine.get_matches():
+            if m.transaction_id:
+                recon_map[m.transaction_id] = m.status.value
+
+        risk_engine = RiskEngine(data_engine=data_engine, repository=repository)
+        risk_assessments = []
+        for txn in data_engine.transactions:
+            anomaly = anomaly_map.get(txn.transaction_id)
+            recon_status = recon_map.get(txn.transaction_id)
+            assessment = risk_engine.calculate_risk_score(txn, anomaly, recon_status)
+            risk_assessments.append(assessment)
+        risk_engine.save_assessments()
+        results_dict["pipeline_progress"] = 90
+
+        # Step 5: Controller Tool & Agent Binding
+        results_dict["pipeline_status_message"] = "Initializing autonomous controller..."
+        controller_tool = ControllerTool(
+            data_engine=data_engine,
+            reconciliation_engine=recon_engine,
+            anomaly_detector=detector,
+            risk_engine=risk_engine,
+            repository=repository,
+        )
+
+        true_llm_agent = None
+        try:
+            true_llm_agent = TrueLLMAgentController.for_provider(
+                Settings.LLM_PROVIDER,
+                model=Settings.LLM_MODEL,
+            )
+            true_llm_agent.bind_tool_controller(controller_tool)
+        except Exception as exc:
+            logging.warning("True LLM Agent unavailable: %s", exc)
+
+        results_dict["pipeline_progress"] = 100
+        results_dict["success"] = True
+        results_dict["data_engine"] = data_engine
+        results_dict["recon_engine"] = recon_engine
+        results_dict["anomaly_detector"] = detector
+        results_dict["risk_engine"] = risk_engine
+        results_dict["controller_tool"] = controller_tool
+        results_dict["true_llm_agent"] = true_llm_agent
+        results_dict["anomaly_results"] = anomaly_results
+        results_dict["risk_assessments"] = risk_assessments
+        results_dict["reconciliation_summary"] = recon_summary
+        results_dict["audit_entries"] = true_llm_agent.get_audit_entries()[:] if true_llm_agent else []
+        results_dict["tool_calls"] = controller_tool.get_tool_call_history()[:] if controller_tool else []
+
+    except Exception as exc:
+        logging.error("Pipeline failure: %s", exc, exc_info=True)
+        results_dict["success"] = False
+        results_dict["error"] = str(exc)
 
 
-def executive_overview():
-    st.header("📊 Executive Overview")
-    recon = st.session_state.reconciliation_summary
-    anomalies = st.session_state.anomaly_results
-    risks = st.session_state.risk_assessments
-    data_engine = st.session_state.data_engine
-
-    anomaly_count = sum(1 for r in anomalies if r.is_anomaly)
-    high_risk = [r for r in risks if r.risk_score >= 75.0]
-    critical_risk = [r for r in risks if r.risk_score >= 90.0]
-    total_exposure = sum(float(r.estimated_exposure) for r in risks)
-
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Total Transactions", f"{len(data_engine.transactions):,}")
-    c2.metric("Reconciliation Rate", f"{recon.reconciliation_rate:.1f}%" if recon else "N/A")
-    c3.metric("Anomalies Detected", f"{anomaly_count:,}")
-    c4.metric("High / Critical Risk", f"{len(high_risk):,} / {len(critical_risk):,}")
-    c5.metric("Financial Exposure", f"₹{total_exposure:,.2f}")
-
-    st.subheader("Risk Distribution")
-    if risks:
-        risk_df = pd.DataFrame([r.model_dump(mode="json") for r in risks])
-        dist = risk_df["risk_level"].value_counts().reset_index()
-        dist.columns = ["Risk Level", "Count"]
-        fig = px.pie(dist, values="Count", names="Risk Level", hole=0.4, color_discrete_sequence=px.colors.sequential.RdBu)
-        st.plotly_chart(fig, width='stretch')
-
-    st.subheader("Anomaly Score Distribution")
-    if anomalies:
-        scores = [r.anomaly_score for r in anomalies]
-        fig = px.histogram(scores, nbins=30, title="Anomaly Score Distribution", labels={"value": "Anomaly Score", "count": "Transactions"})
-        fig.add_vline(x=st.session_state.score_threshold, line_dash="dash", line_color="red", annotation_text=f"Threshold={st.session_state.score_threshold}")
-        st.plotly_chart(fig, width='stretch')
-
-
-def transaction_explorer():
-    st.header("🔍 Transaction Explorer")
-    data_engine = st.session_state.data_engine
-    anomalies = st.session_state.anomaly_results
-    risks = st.session_state.risk_assessments
-    recon = st.session_state.reconciliation_summary
-
-    if not data_engine.transactions:
-        st.warning("Run the pipeline first.")
-        return
-
-    anomaly_map = {r.transaction_id: r for r in anomalies}
-    risk_map = {r.transaction_id: r for r in risks}
-
-    with st.sidebar:
-        st.subheader("Filters")
-        customer_filter = st.text_input("Customer ID")
-        merchant_filter = st.text_input("Merchant ID")
-        status_filter = st.selectbox("Status", ["All", "COMPLETED", "FAILED", "PENDING", "REFUNDED"])
-        min_amount = st.number_input("Min Amount", value=0.0, step=100.0)
-        max_amount = st.number_input("Max Amount", value=1000000.0, step=1000.0)
-        anomaly_only = st.checkbox("Anomalies Only")
-        high_risk_only = st.checkbox("High Risk Only")
-
-    results = data_engine.transactions
-    if customer_filter:
-        results = [t for t in results if t.customer_id == customer_filter]
-    if merchant_filter:
-        results = [t for t in results if t.merchant_id == merchant_filter]
-    if status_filter != "All":
-        results = [t for t in results if t.status.value == status_filter]
-    results = [t for t in results if float(t.amount) >= min_amount]
-    results = [t for t in results if float(t.amount) <= max_amount]
-    if anomaly_only:
-        results = [t for t in results if anomaly_map.get(t.transaction_id, None) and anomaly_map[t.transaction_id].is_anomaly]
-    if high_risk_only:
-        results = [t for t in results if risk_map.get(t.transaction_id, None) and risk_map[t.transaction_id].risk_score >= 75.0]
-
-    st.write(f"Showing {len(results)} transactions")
-    rows = []
-    for txn in results[:500]:
-        a = anomaly_map.get(txn.transaction_id)
-        r = risk_map.get(txn.transaction_id)
-        rows.append({
-            "Transaction ID": txn.transaction_id,
-            "Customer": txn.customer_id,
-            "Merchant": txn.merchant_id,
-            "Amount": float(txn.amount),
-            "Status": txn.status.value,
-            "Timestamp": txn.timestamp.isoformat() if txn.timestamp else "",
-            "Anomaly": "Yes" if a and a.is_anomaly else "No",
-            "Anomaly Score": round(a.anomaly_score, 3) if a else None,
-            "Risk Score": round(r.risk_score, 1) if r else None,
-            "Risk Level": r.risk_level.value if r else None,
-        })
-    if rows:
-        st.dataframe(pd.DataFrame(rows), width='stretch', height=500)
-
-
-def reconciliation_dashboard():
-    st.header("🤝 Reconciliation Dashboard")
-    recon = st.session_state.reconciliation_summary
-    matches = st.session_state.recon_engine.get_matches() if st.session_state.recon_engine else []
-
-    if not recon:
-        st.warning("Run the pipeline first.")
-        return
-
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Matched", recon.matched_count)
-    c2.metric("Unmatched", recon.unmatched_count)
-    c3.metric("Amount Mismatches", recon.amount_mismatch_count)
-    c4.metric("Timing Mismatches", recon.timing_mismatch_count)
-
-    c5, c6 = st.columns(2)
-    c5.metric("Missing Records", recon.missing_count)
-    c6.metric("Duplicates", recon.duplicate_count)
-
-    st.subheader("Reconciliation Breakdown")
-    breakdown = {
-        "Matched": recon.matched_count,
-        "Amount Mismatch": recon.amount_mismatch_count,
-        "Timing Mismatch": recon.timing_mismatch_count,
-        "Missing": recon.missing_count,
-        "Duplicate": recon.duplicate_count,
-        "Unresolved": recon.unresolved_count,
+def start_pipeline():
+    """Start background pipeline execution."""
+    results = {
+        "seed": st.session_state.seed,
+        "n_transactions": st.session_state.n_transactions,
+        "contamination": st.session_state.contamination,
+        "score_threshold": st.session_state.score_threshold,
+        "run_ai_investigation": st.session_state.run_ai_investigation,
     }
-    fig = px.bar(x=list(breakdown.keys()), y=list(breakdown.values()), title="Reconciliation Status", labels={"x": "Status", "y": "Count"}, color=list(breakdown.keys()))
-    st.plotly_chart(fig, width='stretch')
+    st.session_state.pipeline_results = results
+    st.session_state.pipeline_running = True
+    st.session_state.pipeline_status = "running"
+    st.session_state.pipeline_error = None
+    st.session_state.pipeline_progress = 5
 
-    st.subheader("Reconciliation Matches")
-    if matches:
-        match_df = pd.DataFrame([m.model_dump(mode="json") for m in matches[:200]])
-        st.dataframe(match_df, width='stretch')
-
-
-def risk_anomaly_dashboard():
-    st.header("⚠️ Risk & Anomalies Dashboard")
-    anomalies = st.session_state.anomaly_results
-    risks = st.session_state.risk_assessments
-
-    if not anomalies or not risks:
-        st.warning("Run the pipeline first.")
-        return
-
-    anomaly_df = pd.DataFrame([r.model_dump(mode="json") for r in anomalies])
-    risk_df = pd.DataFrame([r.model_dump(mode="json") for r in risks])
-
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Total Anomalies", int(anomaly_df["is_anomaly"].sum()))
-    c2.metric("Avg Anomaly Score", f"{anomaly_df['anomaly_score'].mean():.3f}")
-    c3.metric("High Risk Count", int((risk_df["risk_score"] >= 75.0).sum()))
-
-    st.subheader("Risk Score Distribution")
-    fig = px.histogram(risk_df, x="risk_score", nbins=30, title="Risk Score Distribution", color="risk_level")
-    st.plotly_chart(fig, width='stretch')
-
-    st.subheader("Anomaly Types")
-    if "anomaly_types" in anomaly_df.columns:
-        type_counts = {}
-        for types in anomaly_df["anomaly_types"]:
-            if types:
-                for t in types:
-                    type_counts[t] = type_counts.get(t, 0) + 1
-        if type_counts:
-            fig = px.bar(x=list(type_counts.keys()), y=list(type_counts.values()), title="Anomaly Types", labels={"x": "Type", "y": "Count"})
-            st.plotly_chart(fig, width='stretch')
-
-    st.subheader("Top Risk Transactions")
-    top_risk = risk_df.sort_values("risk_score", ascending=False).head(20)
-    st.dataframe(top_risk[["transaction_id", "risk_score", "risk_level", "estimated_exposure", "recommended_action", "explanation"]], width='stretch')
-
-    st.subheader("Anomaly Details")
-    anomaly_df_display = anomaly_df[anomaly_df["is_anomaly"] == True]
-    if not anomaly_df_display.empty:
-        st.dataframe(anomaly_df_display[["transaction_id", "anomaly_score", "anomaly_types", "detection_method", "explanation"]], width='stretch')
-    else:
-        st.info("No anomalies detected at current threshold.")
+    thread = threading.Thread(target=run_pipeline_background, args=(results,), daemon=True)
+    thread.start()
+    st.session_state.pipeline_thread = thread
 
 
-def ai_controller_interface():
-    st.header("🤖 AI Finance Controller")
-    ai_controller = st.session_state.ai_controller
-    controller_tool = st.session_state.controller_tool
-
-    if not ai_controller:
-        st.warning("Run the pipeline first.")
-        return
-
-    query = st.text_input("Investigation Query", placeholder="e.g., analyze high risk transactions and recommend actions")
-    if st.button("Investigate") and query:
-        with st.spinner("Investigating..."):
-            result = ai_controller.investigate(query, {})
-        st.json(result)
-
-    st.subheader("Transaction Analysis")
-    data_engine = st.session_state.data_engine
-    if data_engine.transactions:
-        txn_id = st.selectbox("Select Transaction", [t.transaction_id for t in data_engine.transactions[:100]])
-        col1, col2, col3 = st.columns(3)
-        if col1.button("Explain"):
-            explanation = ai_controller.explain(txn_id)
-            st.json({"explanation": explanation})
-        if col2.button("Prioritize"):
-            prioritized = ai_controller.prioritize([txn_id])
-            if prioritized:
-                st.json(prioritized[0])
-        if col3.button("Recommend"):
-            rec = ai_controller.recommend(txn_id)
-            st.json(rec)
-
-
-def audit_log():
-    st.header("📋 Audit Log")
-    audit_entries = st.session_state.audit_entries
-    tool_calls = st.session_state.tool_calls
-
-    if not audit_entries and not tool_calls:
-        st.warning("Run the pipeline first.")
-        return
-
-    tab1, tab2 = st.tabs(["Audit Entries", "Tool Calls"])
-    with tab1:
-        if audit_entries:
-            df = pd.DataFrame([e.model_dump(mode="json") for e in audit_entries])
-            st.dataframe(df, width='stretch')
-        else:
-            st.info("No audit entries yet.")
-    with tab2:
-        if tool_calls:
-            df = pd.DataFrame([t.model_dump(mode="json") for t in tool_calls])
-            st.dataframe(df, width='stretch')
-        else:
-            st.info("No tool calls yet.")
+def apply_scenario_preset(scenario_choice: str):
+    """Set pipeline hyperparameters based on scenario preset."""
+    if "Standard" in scenario_choice:
+        st.session_state.seed = 42
+        st.session_state.n_transactions = 250
+        st.session_state.contamination = 0.04
+        st.session_state.score_threshold = 0.75
+    elif "Card Testing" in scenario_choice:
+        st.session_state.seed = 101
+        st.session_state.n_transactions = 450
+        st.session_state.contamination = 0.12
+        st.session_state.score_threshold = 0.60
+    elif "Mule Ring" in scenario_choice:
+        st.session_state.seed = 999
+        st.session_state.n_transactions = 500
+        st.session_state.contamination = 0.08
+        st.session_state.score_threshold = 0.68
+    elif "SOX" in scenario_choice:
+        st.session_state.seed = 777
+        st.session_state.n_transactions = 350
+        st.session_state.contamination = 0.06
+        st.session_state.score_threshold = 0.70
 
 
 def main():
     init_session_state()
+    inject_css()
+
+    # Sidebar Cockpit Controls
     with st.sidebar:
-        st.title("🛡️ FINOVA")
-        st.caption("Financial Control & Risk Intelligence")
-        st.divider()
-
-        st.subheader("Pipeline Configuration")
-        st.session_state.seed = st.number_input("Random Seed", value=42, step=1)
-        st.session_state.n_transactions = st.number_input("Transactions", value=500, min_value=50, max_value=5000, step=50)
-        st.session_state.contamination = st.slider("Contamination", 0.01, 0.3, 0.05, 0.01)
-        st.session_state.score_threshold = st.slider("Score Threshold", 0.1, 0.95, 0.7, 0.05)
-
-        if st.button("▶ Run Pipeline", type="primary", width='stretch'):
-            with st.spinner("Running FINOVA pipeline..."):
-                run_pipeline()
-            st.success("Pipeline complete.")
-
-        st.divider()
-        st.caption(f"v{Settings.VERSION}")
-
-    if not st.session_state.pipeline_ran:
-        st.info("👈 Configure the pipeline in the sidebar and click **Run Pipeline** to begin.")
-        st.subheader("System Architecture")
         st.markdown("""
-        | Layer | Status |
-        |-------|--------|
-        | Financial Data Engine | ✅ Implemented |
-        | Reconciliation Engine | ✅ Implemented |
-        | ML Anomaly Detection | ✅ Implemented |
-        | Risk Engine | ✅ Implemented |
-        | AI Finance Controller | ✅ Implemented |
-        | Dashboard | 🟡 Active |
-        """)
+        <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.5rem;">
+            <div style="font-size: 1.5rem; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99,102,241,0.4); border-radius: 0.5rem; padding: 0.2rem 0.45rem;">🛡️</div>
+            <div>
+                <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.3rem; font-weight: 800; background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">FINOVA</div>
+                <div style="font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">AI Finance Controller</div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        st.markdown('<div class="finova-divider"></div>', unsafe_allow_html=True)
+
+        st.markdown('<div style="font-size: 0.78rem; font-weight: 700; color: #a5b4fc; text-transform: uppercase; margin-bottom: 0.35rem;">🎯 Scenario Presets</div>', unsafe_allow_html=True)
+        scenario_options = [
+            "🟢 Standard Business Day",
+            "🚨 Card Testing Velocity Attack",
+            "🕸️ Mule Ring Infiltration",
+            "📜 SOX-404 Compliance Wave",
+            "⚙️ Custom Parameters",
+        ]
+        chosen_scenario = st.selectbox("Scenario", scenario_options, index=0, label_visibility="collapsed")
+        if chosen_scenario != st.session_state.get("selected_scenario"):
+            st.session_state.selected_scenario = chosen_scenario
+            if chosen_scenario != "⚙️ Custom Parameters":
+                apply_scenario_preset(chosen_scenario)
+
+        with st.expander("⚙️ Pipeline Hyperparameters", expanded=(chosen_scenario == "⚙️ Custom Parameters")):
+            st.session_state.seed = st.number_input("Random Seed", value=st.session_state.seed, step=1)
+            st.session_state.n_transactions = st.number_input("Transactions", value=st.session_state.n_transactions, min_value=50, max_value=5000, step=50)
+            st.session_state.contamination = st.slider("Contamination Rate", 0.01, 0.25, st.session_state.contamination, 0.01)
+            st.session_state.score_threshold = st.slider("Risk Cutoff Threshold", 0.10, 0.95, st.session_state.score_threshold, 0.05)
+            st.session_state.run_ai_investigation = st.checkbox("Auto-run AI investigation", value=st.session_state.run_ai_investigation)
+
+        # Pipeline Runner Button & Progress Tracker
+        if st.session_state.pipeline_running:
+            st.markdown("""
+            <div style="padding: 0.75rem; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 0.65rem; margin: 0.75rem 0;">
+                <div style="font-weight: 700; font-size: 0.8rem; color: #a5b4fc; margin-bottom: 0.3rem;">⚡ Engine Running...</div>
+            </div>
+            """, unsafe_allow_html=True)
+            st.progress(st.session_state.pipeline_progress)
+            st.caption(st.session_state.get("pipeline_status_message", "Processing financial ledger..."))
+
+            if st.session_state.get("pipeline_thread") and not st.session_state.pipeline_thread.is_alive():
+                results = st.session_state.get("pipeline_results", {})
+                if results.get("success"):
+                    st.session_state.data_engine = results["data_engine"]
+                    st.session_state.recon_engine = results["recon_engine"]
+                    st.session_state.anomaly_detector = results["anomaly_detector"]
+                    st.session_state.risk_engine = results["risk_engine"]
+                    st.session_state.controller_tool = results["controller_tool"]
+                    st.session_state.true_llm_agent = results["true_llm_agent"]
+                    st.session_state.anomaly_results = results["anomaly_results"]
+                    st.session_state.risk_assessments = results["risk_assessments"]
+                    st.session_state.reconciliation_summary = results["reconciliation_summary"]
+                    st.session_state.audit_entries = results["audit_entries"]
+                    st.session_state.tool_calls = results["tool_calls"]
+                    st.session_state.pipeline_ran = True
+                    st.session_state.pipeline_status = "completed"
+                else:
+                    st.session_state.pipeline_error = results.get("error", "Unknown error")
+                    st.session_state.pipeline_status = "error"
+                st.session_state.pipeline_running = False
+                st.rerun()
+            else:
+                time.sleep(1.5)
+                st.rerun()
+        else:
+            if st.button("🚀 Run Financial Pipeline", type="primary", width='stretch'):
+                start_pipeline()
+                st.rerun()
+
+        if st.session_state.pipeline_status == "completed":
+            st.success("✅ Pipeline Active & Synced")
+        elif st.session_state.pipeline_status == "error":
+            st.error(f"Error: {st.session_state.pipeline_error}")
+
+        st.markdown('<div class="finova-divider"></div>', unsafe_allow_html=True)
+        st.caption(f"FINOVA Cockpit v{Settings.VERSION} • Core Engine Active")
+
+    # Render Executive Top Bar
+    render_top_header(
+        title="FINOVA",
+        tagline="Intelligent Financial Control & Risk Intelligence Platform",
+        status_text="REALTIME ENGINE SYNCED" if st.session_state.pipeline_ran else "STANDBY / AWAITING PIPELINE",
+        scenario_name=st.session_state.get("selected_scenario"),
+    )
+
+    # Initial Welcome Landing if pipeline hasn't been executed
+    if not st.session_state.pipeline_ran and not st.session_state.pipeline_running:
+        st.markdown("""
+        <div class="finova-card animate-fade" style="text-align: center; padding: 2.5rem 1.5rem;">
+            <div style="font-size: 3rem; margin-bottom: 0.5rem;">🛡️</div>
+            <div class="finova-title-text" style="font-size: 2.2rem;">Welcome to FINOVA Cockpit</div>
+            <div style="color: var(--text-secondary); max-width: 650px; margin: 0.5rem auto 1.5rem auto; font-size: 0.95rem; line-height: 1.5;">
+                From raw financial transactions to intelligent control. Execute 3-way continuous reconciliation, unsupervised ML anomaly detection, SOX-404 governance, and autonomous AI investigations.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        col_w1, col_w2, col_w3 = st.columns(3)
+        with col_w1:
+            st.markdown("""
+            <div class="finova-card-static" style="height: 100%;">
+                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">⚖️</div>
+                <div style="font-weight: 700; color: #f8fafc; font-size: 1.05rem;">3-Way Reconciliation</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Continuous matching across internal ledger, payment gateways, and bank settlement statements with interactive Sankey flow.
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+        with col_w2:
+            st.markdown("""
+            <div class="finova-card-static" style="height: 100%;">
+                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🚨</div>
+                <div style="font-weight: 700; color: #f8fafc; font-size: 1.05rem;">ML Anomaly & Risk Engine</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Isolation Forest, PCA 2D/3D feature clustering, and multi-factor risk quantification prioritizing high-exposure events.
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+        with col_w3:
+            st.markdown("""
+            <div class="finova-card-static" style="height: 100%;">
+                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🤖</div>
+                <div style="font-weight: 700; color: #f8fafc; font-size: 1.05rem;">Autonomous AI Controller</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Agentic Chain-of-Thought (CoT) forensic investigations, tool execution traces, and instant 1-click quarantine triage.
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+
+        st.markdown('<div style="text-align: center; margin-top: 1.5rem;">', unsafe_allow_html=True)
+        if st.button("🚀 Initialize & Run Financial Pipeline", type="primary"):
+            start_pipeline()
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
         return
 
-    page = st.sidebar.radio(
-        "Navigation",
-        ["Executive Overview", "Transaction Explorer", "Reconciliation", "Risk & Anomalies", "AI Controller", "Audit Log"],
-    )
-    if page == "Executive Overview":
-        executive_overview()
-    elif page == "Transaction Explorer":
-        transaction_explorer()
-    elif page == "Reconciliation":
-        reconciliation_dashboard()
-    elif page == "Risk & Anomalies":
-        risk_anomaly_dashboard()
-    elif page == "AI Controller":
-        ai_controller_interface()
-    elif page == "Audit Log":
-        audit_log()
+    # High-End Navigation Menu
+    nav_options = [
+        "Executive Command Center",
+        "360° Transaction Explorer",
+        "3-Way Reconciliation",
+        "ML Risk & Anomalies",
+        "Graph & Collusion Intelligence",
+        "SOX & Governance",
+        "AI Controller Studio",
+        "Webhook Simulator (Sub-15ms)",
+        "Quarantine & Action Center",
+        "Immutable Audit Ledger",
+        "Data Hub & Export",
+    ]
+    nav_icons = [
+        "speedometer2",
+        "search",
+        "intersect",
+        "shield-exclamation",
+        "diagram-3",
+        "journal-text",
+        "robot",
+        "lightning-charge",
+        "sliders2",
+        "lock",
+        "download",
+    ]
+
+    if HAS_OPTION_MENU:
+        selected_page = option_menu(
+            menu_title=None,
+            options=nav_options,
+            icons=nav_icons,
+            default_index=0,
+            orientation="horizontal",
+            styles={
+                "container": {
+                    "padding": "0.35rem",
+                    "background-color": "rgba(11, 17, 32, 0.7)",
+                    "border": "1px solid rgba(255, 255, 255, 0.08)",
+                    "border-radius": "0.85rem",
+                    "margin-bottom": "1.25rem",
+                    "overflow-x": "auto",
+                },
+                "icon": {"color": "#6366f1", "font-size": "0.95rem"},
+                "nav-link": {
+                    "font-size": "0.82rem",
+                    "font-family": "Plus Jakarta Sans, sans-serif",
+                    "font-weight": "600",
+                    "text-align": "center",
+                    "margin": "0 2px",
+                    "padding": "0.45rem 0.75rem",
+                    "border-radius": "0.55rem",
+                    "color": "#94a3b8",
+                    "white-space": "nowrap",
+                },
+                "nav-link-selected": {
+                    "background": "linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%)",
+                    "color": "#ffffff",
+                    "font-weight": "700",
+                    "box-shadow": "0 2px 12px rgba(99, 102, 241, 0.35)",
+                },
+            }
+        )
+    else:
+        selected_page = st.radio("Navigation", nav_options, horizontal=True)
+
+    # View Routing
+    if selected_page == "Executive Command Center":
+        render_executive_view()
+    elif selected_page == "360° Transaction Explorer":
+        render_transaction_view()
+    elif selected_page == "3-Way Reconciliation":
+        render_reconciliation_view()
+    elif selected_page == "ML Risk & Anomalies":
+        render_risk_view()
+    elif selected_page == "Graph & Collusion Intelligence":
+        render_graph_view()
+    elif selected_page == "SOX & Governance":
+        render_compliance_view()
+    elif selected_page == "AI Controller Studio":
+        render_ai_controller_view()
+    elif selected_page == "Webhook Simulator (Sub-15ms)":
+        render_webhook_view()
+    elif selected_page == "Quarantine & Action Center":
+        render_actions_view()
+    elif selected_page == "Immutable Audit Ledger":
+        render_audit_view()
+    elif selected_page == "Data Hub & Export":
+        render_export_view()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 import numpy as np
 from typing import List, Dict, Any, Tuple
 from collections import defaultdict
+from bisect import bisect_left
 
 from src.models.schemas import Transaction, Customer, PaymentMethod, TransactionStatus
 
@@ -18,6 +19,8 @@ class FeatureExtractor:
         customer_amounts = defaultdict(list)
         customer_last_txn_time = {}
         customer_failed_counts = defaultdict(int)
+        merchant_amounts = defaultdict(list)
+        txn_key_map = defaultdict(list)
 
         for txn in transactions:
             customer_txn_counts[txn.customer_id] += 1
@@ -27,6 +30,9 @@ class FeatureExtractor:
                 customer_last_txn_time[txn.customer_id] = txn.timestamp
             if txn.status == TransactionStatus.FAILED:
                 customer_failed_counts[txn.customer_id] += 1
+            merchant_amounts[txn.merchant_id].append(float(txn.amount))
+            key = (txn.customer_id, txn.merchant_id, float(txn.amount))
+            txn_key_map[key].append(txn)
 
         customer_avg_amount = {}
         customer_std_amount = {}
@@ -34,15 +40,6 @@ class FeatureExtractor:
             customer_avg_amount[cid] = float(np.mean(amounts))
             customer_std_amount[cid] = float(np.std(amounts)) if len(amounts) > 1 else 1.0
 
-        for customer in customers.values():
-            cid = customer.customer_id
-            if "avg_amount" in customer.metadata:
-                customer_avg_amount[cid] = float(customer.metadata["avg_amount"])
-                customer_std_amount[cid] = max(customer_avg_amount[cid] * 0.5, 1.0)
-
-        merchant_amounts = defaultdict(list)
-        for txn in transactions:
-            merchant_amounts[txn.merchant_id].append(float(txn.amount))
         merchant_avg_amount = {
             mid: float(np.mean(amounts)) for mid, amounts in merchant_amounts.items()
         }
@@ -51,10 +48,26 @@ class FeatureExtractor:
             for mid, amounts in merchant_amounts.items()
         }
 
-        txn_key_map = defaultdict(list)
-        for txn in transactions:
-            key = (txn.customer_id, txn.merchant_id, float(txn.amount))
-            txn_key_map[key].append(txn)
+        sorted_txns = sorted(transactions, key=lambda t: t.timestamp)
+
+        customer_txn_timestamps: Dict[str, List[float]] = defaultdict(list)
+        txn_customer_indices: Dict[str, int] = {}
+        for txn in sorted_txns:
+            cid = txn.customer_id
+            txn_customer_indices[txn.transaction_id] = len(customer_txn_timestamps[cid])
+            customer_txn_timestamps[cid].append(txn.timestamp.timestamp())
+
+        transaction_velocity: Dict[str, Dict[str, int]] = {}
+        for txn in sorted_txns:
+            cid = txn.customer_id
+            ts_list = customer_txn_timestamps[cid]
+            i = txn_customer_indices[txn.transaction_id]
+            ts = ts_list[i]
+            transaction_velocity[txn.transaction_id] = {
+                "5min": i - bisect_left(ts_list, ts - 300, 0, i),
+                "1hr": i - bisect_left(ts_list, ts - 3600, 0, i),
+                "24hr": i - bisect_left(ts_list, ts - 86400, 0, i),
+            }
 
         payment_methods = list(PaymentMethod)
         statuses = list(TransactionStatus)
@@ -86,6 +99,8 @@ class FeatureExtractor:
                 and t.transaction_id != txn.transaction_id
             ]
 
+            vel = transaction_velocity.get(txn.transaction_id, {"5min": 0, "1hr": 0, "24hr": 0})
+
             feature_dict = {
                 "amount_log": float(np.log1p(max(amount, 0.01))),
                 "hour_sin": float(np.sin(2 * np.pi * hour / 24)),
@@ -108,6 +123,9 @@ class FeatureExtractor:
                 "amount_ratio_customer": amount / max(cust_avg, 0.01),
                 "amount_ratio_merchant": amount / max(merch_avg, 0.01),
                 "customer_failed_count": float(customer_failed_counts.get(txn.customer_id, 0)),
+                "velocity_5min": float(vel["5min"]),
+                "velocity_1hr": float(vel["1hr"]),
+                "velocity_24hr": float(vel["24hr"]),
             }
 
             feature_vector = [
@@ -132,6 +150,9 @@ class FeatureExtractor:
                 feature_dict["amount_ratio_customer"],
                 feature_dict["amount_ratio_merchant"],
                 feature_dict["customer_failed_count"],
+                feature_dict["velocity_5min"],
+                feature_dict["velocity_1hr"],
+                feature_dict["velocity_24hr"],
             ]
 
             feature_dicts.append(feature_dict)

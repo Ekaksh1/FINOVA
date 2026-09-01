@@ -2,6 +2,10 @@ import os
 from datetime import datetime
 from typing import Optional
 
+from dotenv import load_dotenv
+
+load_dotenv(".env.local")
+
 
 class Settings:
     PROJECT_NAME: str = "FINOVA"
@@ -34,7 +38,7 @@ class Settings:
     RECONCILIATION_AMOUNT_TOLERANCE: float = 0.01
 
     ANOMALY_ISOLATION_FOREST_CONTAMINATION: float = 0.05
-    ANOMALY_SCORE_THRESHOLD: float = 0.7
+    ANOMALY_SCORE_THRESHOLD: float = 0.5
 
     RISK_ANOMALY_WEIGHT: float = 0.6
     RISK_FINANCIAL_WEIGHT: float = 0.25
@@ -45,9 +49,14 @@ class Settings:
     RISK_THRESHOLD_MEDIUM: float = 50.0
     RISK_THRESHOLD_HIGH: float = 75.0
 
-    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "openai")
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-4o-mini")
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "ollama")
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "llama3.2")
     LLM_API_KEY: Optional[str] = os.getenv("LLM_API_KEY")
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+
+    SUPABASE_URL: Optional[str] = os.getenv("SUPABASE_URL")
+    SUPABASE_KEY: Optional[str] = os.getenv("SUPABASE_KEY")
+    SUPABASE_ENABLED: bool = bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_KEY"))
 
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
     LOG_FILE: str = os.getenv("LOG_FILE", "./logs/finova.log")

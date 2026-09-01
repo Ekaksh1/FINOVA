@@ -69,6 +69,9 @@ class TestFeatureExtractor:
             "amount_ratio_customer",
             "amount_ratio_merchant",
             "customer_failed_count",
+            "velocity_5min",
+            "velocity_1hr",
+            "velocity_24hr",
         }
         assert expected_keys.issubset(set(feature_dicts[0].keys()))
 
@@ -210,7 +213,7 @@ class TestFeatureExtractor:
         )
         extractor = FeatureExtractor()
         X, _, _ = extractor.extract(txns, {"CUST_001": customer})
-        assert X.shape == (10, 21)
+        assert X.shape == (10, 24)
 
 
 class TestAnomalyDetector:

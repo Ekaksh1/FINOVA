@@ -6,10 +6,11 @@ from config.settings import Settings
 from src.models.schemas import Transaction, Payment, Invoice, Settlement
 from src.models.results import ReconciliationMatch, ReconciliationSummary, ReconciliationStatus
 from src.interfaces.data_contracts import IReconciliationEngine
+from src.persistence.supabase_repository import SupabaseRepository
 
 
 class ReconciliationEngine(IReconciliationEngine):
-    def __init__(self, data_engine=None):
+    def __init__(self, data_engine=None, repository: Optional[SupabaseRepository] = None):
         self.data_engine = data_engine
         self._matches: List[ReconciliationMatch] = []
         self._unmatched: Dict[str, List] = {
@@ -18,6 +19,7 @@ class ReconciliationEngine(IReconciliationEngine):
             "invoices": [],
             "settlements": [],
         }
+        self.repository = repository
 
     def _get_amount_tolerance(self) -> Decimal:
         return Decimal(str(Settings.RECONCILIATION_AMOUNT_TOLERANCE))
@@ -304,7 +306,17 @@ class ReconciliationEngine(IReconciliationEngine):
             unreconciled_amount=unreconciled_amount,
             reconciliation_rate=float(reconciliation_rate),
         )
+
+        if self.repository and self.repository.available:
+            self.repository.save_reconciliation_matches(self._matches)
+
         return summary
+
+    def load_reconciliation_matches(self) -> List[ReconciliationMatch]:
+        if not self.repository or not self.repository.available:
+            return []
+        self._matches = self.repository.load_reconciliation_matches()
+        return self._matches
 
     def get_unmatched_records(self) -> Dict[str, List]:
         return self._unmatched

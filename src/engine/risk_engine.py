@@ -11,12 +11,14 @@ from src.models.results import (
     AnomalyDetectionResult,
 )
 from src.interfaces.data_contracts import IRiskEngine
+from src.persistence.supabase_repository import SupabaseRepository
 
 
 class RiskEngine(IRiskEngine):
-    def __init__(self, data_engine=None):
+    def __init__(self, data_engine=None, repository: Optional[SupabaseRepository] = None):
         self.data_engine = data_engine
         self._assessments: List[RiskAssessment] = []
+        self.repository = repository
 
     def _get_anomaly_factor(self, anomaly_result: Optional[AnomalyDetectionResult]) -> RiskFactor:
         score = anomaly_result.anomaly_score if anomaly_result else 0.0
@@ -129,7 +131,7 @@ class RiskEngine(IRiskEngine):
         context_factor = self._get_context_factor(reconciliation_status)
 
         factors = [anomaly_factor, financial_factor, behavioral_factor, context_factor]
-        raw_score = sum(f.contribution for f in factors)
+        raw_score = min(sum(f.contribution for f in factors), 1.0)
         risk_score = max(0.0, min(100.0, raw_score * 100.0))
         risk_level = self._determine_risk_level(risk_score)
 
@@ -154,6 +156,16 @@ class RiskEngine(IRiskEngine):
         )
         self._assessments.append(assessment)
         return assessment
+
+    def save_assessments(self) -> None:
+        if self.repository and self.repository.available and self._assessments:
+            self.repository.save_risk_assessments(self._assessments)
+
+    def load_risk_assessments(self) -> List[RiskAssessment]:
+        if not self.repository or not self.repository.available:
+            return []
+        self._assessments = self.repository.load_risk_assessments()
+        return self._assessments
 
     def calculate_financial_exposure(self, risk_assessments: List[RiskAssessment]) -> Decimal:
         return sum((r.estimated_exposure for r in risk_assessments), Decimal("0.00"))

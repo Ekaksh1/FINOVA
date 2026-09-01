@@ -112,14 +112,6 @@ dmypy.json
 Thumbs.db
 
 # Project specific
-data/raw/*
-data/processed/*
-data/generated/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-!data/generated/.gitkeep
-logs/*.log
-logs/*.log.*
 *.db
 *.sqlite
 *.sqlite3
@@ -137,3 +129,34 @@ models/*.pt
 tmp/
 temp/
 *.tmp
+
+# Node.js / npm
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+package-lock.json
+yarn.lock
+.pnpm-lock.yaml
+
+# Supabase
+supabase/.temp/
+supabase/config.toml.bak
+
+# Environment files
+.env.local
+.env.*.local
+
+# Logs
+logs/
+logs/*.log
+logs/*.log.*
+logs/evaluation_report_*.txt
+
+# Agent skills (auto-installed)
+.agents/
+skills-lock.json
+
+# Kilo config
+.kilo/

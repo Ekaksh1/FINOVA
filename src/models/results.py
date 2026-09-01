@@ -20,6 +20,7 @@ class AnomalyType(str, Enum):
 
 class AnomalyDetectionResult(BaseModel):
     transaction_id: str
+    tenant_id: str = "default_tenant"
     is_anomaly: bool
     anomaly_score: float = Field(ge=0.0, le=1.0)
     anomaly_types: List[AnomalyType] = Field(default_factory=list)
@@ -41,6 +42,7 @@ class ReconciliationStatus(str, Enum):
 
 class ReconciliationMatch(BaseModel):
     match_id: str
+    tenant_id: str = "default_tenant"
     transaction_id: Optional[str] = None
     payment_id: Optional[str] = None
     invoice_id: Optional[str] = None
@@ -53,6 +55,7 @@ class ReconciliationMatch(BaseModel):
 
 
 class ReconciliationSummary(BaseModel):
+    tenant_id: str = "default_tenant"
     total_transactions: int
     matched_count: int
     unmatched_count: int
@@ -85,6 +88,7 @@ class RiskFactor(BaseModel):
 
 class RiskAssessment(BaseModel):
     transaction_id: str
+    tenant_id: str = "default_tenant"
     risk_score: float = Field(ge=0.0, le=100.0)
     risk_level: RiskLevel
     risk_factors: List[RiskFactor] = Field(default_factory=list)
@@ -105,6 +109,7 @@ class AuditAction(str, Enum):
 
 class AuditEntry(BaseModel):
     audit_id: str
+    tenant_id: str = "default_tenant"
     transaction_id: Optional[str] = None
     action: AuditAction
     event: str
@@ -123,6 +128,7 @@ class AuditEntry(BaseModel):
 
 class ControllerToolCall(BaseModel):
     tool_name: str
+    tenant_id: str = "default_tenant"
     arguments: Dict[str, Any] = Field(default_factory=dict)
     result: Dict[str, Any] = Field(default_factory=dict)
     success: bool

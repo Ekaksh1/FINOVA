@@ -31,6 +31,7 @@ class Currency(str, Enum):
 
 class Customer(BaseModel):
     customer_id: str
+    tenant_id: str = "default_tenant"
     name: str
     email: Optional[str] = None
     phone: Optional[str] = None
@@ -43,6 +44,7 @@ class Customer(BaseModel):
 
 class Merchant(BaseModel):
     merchant_id: str
+    tenant_id: str = "default_tenant"
     name: str
     category: str
     location: Optional[str] = None
@@ -53,6 +55,7 @@ class Merchant(BaseModel):
 
 class Transaction(BaseModel):
     transaction_id: str
+    tenant_id: str = "default_tenant"
     customer_id: str
     merchant_id: str
     amount: Decimal = Field(gt=0)
@@ -71,6 +74,7 @@ class Transaction(BaseModel):
 
 class Invoice(BaseModel):
     invoice_id: str
+    tenant_id: str = "default_tenant"
     transaction_id: str
     amount: Decimal = Field(gt=0)
     currency: Currency = Currency.INR
@@ -82,6 +86,7 @@ class Invoice(BaseModel):
 
 class Payment(BaseModel):
     payment_id: str
+    tenant_id: str = "default_tenant"
     transaction_id: str
     amount: Decimal = Field(gt=0)
     currency: Currency = Currency.INR
@@ -93,6 +98,7 @@ class Payment(BaseModel):
 
 class Refund(BaseModel):
     refund_id: str
+    tenant_id: str = "default_tenant"
     transaction_id: str
     amount: Decimal = Field(gt=0)
     currency: Currency = Currency.INR
@@ -104,6 +110,7 @@ class Refund(BaseModel):
 
 class Settlement(BaseModel):
     settlement_id: str
+    tenant_id: str = "default_tenant"
     merchant_id: str
     amount: Decimal = Field(gt=0)
     currency: Currency = Currency.INR
@@ -116,6 +123,7 @@ class Settlement(BaseModel):
 
 class Account(BaseModel):
     account_id: str
+    tenant_id: str = "default_tenant"
     customer_id: str
     account_type: str
     balance: Decimal
@@ -127,6 +135,7 @@ class Account(BaseModel):
 
 class PaymentMethodInfo(BaseModel):
     method_id: str
+    tenant_id: str = "default_tenant"
     customer_id: str
     method_type: PaymentMethod
     last_four: Optional[str] = None

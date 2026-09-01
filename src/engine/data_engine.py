@@ -19,14 +19,16 @@ from src.interfaces.data_contracts import IDataEngine, IReconciliationEngine, IA
 from src.engine.synthetic_generator import SyntheticDataGenerator
 from src.engine.validator import DataValidator
 from src.engine.normalizer import DataNormalizer
+from src.persistence.supabase_repository import SupabaseRepository
 
 
 class FinancialDataEngine(IDataEngine):
     logger = logging.getLogger(__name__)
 
-    def __init__(self, seed: int = None, n_transactions: int = None):
+    def __init__(self, seed: int = None, n_transactions: int = None, repository: Optional[SupabaseRepository] = None):
         self.seed = seed if seed is not None else Settings.RANDOM_SEED
         self.n_transactions = n_transactions if n_transactions is not None else Settings.SYNTHETIC_TRANSACTION_COUNT
+        self.repository = repository
 
         self.generator = SyntheticDataGenerator(seed=self.seed, n_transactions=self.n_transactions)
 
@@ -75,8 +77,24 @@ class FinancialDataEngine(IDataEngine):
         self.logger.info("Building indices...")
         self._build_indices()
 
+        if self.repository and self.repository.available:
+            self._persist()
+
         stats = self.generator.get_statistics()
         self.logger.info("Data Engine initialized: %s transactions, %s anomalies", stats['total_transactions'], stats['anomaly_count'])
+
+    def _persist(self) -> None:
+        if not self.repository or not self.repository.available:
+            return
+        self.repository.save_customers(self.customers)
+        self.repository.save_merchants(self.merchants)
+        self.repository.save_transactions(self.transactions)
+        self.repository.save_invoices(self.invoices)
+        self.repository.save_payments(self.payments)
+        self.repository.save_refunds(self.refunds)
+        self.repository.save_settlements(self.settlements)
+        self.repository.save_accounts(self.accounts)
+        self.repository.save_payment_methods(self.payment_methods)
 
     def _build_indices(self) -> None:
         self._customer_index = {c.customer_id: c for c in self.customers}
@@ -100,7 +118,21 @@ class FinancialDataEngine(IDataEngine):
             transactions.append(txn)
         self.transactions.extend(transactions)
         self._build_indices()
+        if self.repository and self.repository.available:
+            self.repository.save_transactions(transactions)
         return transactions
+
+    def load_from_repository(self) -> None:
+        if not self.repository or not self.repository.available:
+            return
+        self.customers = self.repository.load_customers()
+        self.merchants = self.repository.load_merchants()
+        self.transactions = self.repository.load_transactions()
+        self.invoices = self.repository.load_invoices()
+        self.payments = self.repository.load_payments()
+        self.refunds = self.repository.load_refunds()
+        self.settlements = self.repository.load_settlements()
+        self._build_indices()
 
     def validate_schema(self, record: Dict[str, Any]) -> bool:
         record_type = record.get("_type", "transaction")

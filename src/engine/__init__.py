@@ -7,7 +7,6 @@ from .feature_extractor import FeatureExtractor
 from .anomaly_detector import AnomalyDetector
 from .risk_engine import RiskEngine
 from .controller_tool import ControllerTool
-from .ai_controller import AIFinanceController
 
 __all__ = [
     "FinancialDataEngine",
@@ -19,5 +18,4 @@ __all__ = [
     "AnomalyDetector",
     "RiskEngine",
     "ControllerTool",
-    "AIFinanceController",
 ]

@@ -3,6 +3,11 @@ FINOVA — Intelligent Financial Control & Risk Intelligence Platform
 Entry point demonstrating the system architecture and running a full pipeline.
 """
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from config.settings import Settings
 from src.models import (
     Transaction,
@@ -27,8 +32,8 @@ from src.engine import (
     AnomalyDetector,
     RiskEngine,
     ControllerTool,
-    AIFinanceController,
 )
+from src.llm_agent import TrueLLMAgentController
 
 Settings.ensure_directories()
 Settings.validate()
@@ -72,7 +77,8 @@ def print_architecture():
     print(f"  - {ReconciliationEngine.__name__}")
     print(f"  - {AnomalyDetector.__name__}")
     print(f"  - {RiskEngine.__name__}")
-    print(f"  - {AIFinanceController.__name__}")
+    print(f"  - {ControllerTool.__name__}")
+    print(f"  - {TrueLLMAgentController.__name__}")
     print()
     print("Configuration:")
     print(f"  - Project: {Settings.PROJECT_NAME} v{Settings.VERSION}")
@@ -88,14 +94,28 @@ def run_full_pipeline_demo():
     print("\nRunning FINOVA Phase 1-5 pipeline demo...")
     print("-" * 60)
 
-    data_engine = FinancialDataEngine(seed=42, n_transactions=200)
+    repository = None
+    if Settings.SUPABASE_ENABLED:
+        from src.persistence.supabase_repository import SupabaseRepository
+        try:
+            repository = SupabaseRepository()
+            if repository.available:
+                print("Supabase persistence: ENABLED")
+            else:
+                print("Supabase persistence: UNAVAILABLE (running in-memory)")
+        except Exception as exc:
+            print(f"Supabase persistence: DISABLED ({exc})")
+    else:
+        print("Supabase persistence: DISABLED (no config)")
+
+    data_engine = FinancialDataEngine(seed=42, n_transactions=200, repository=repository)
     data_engine.initialize()
 
-    recon_engine = ReconciliationEngine(data_engine=data_engine)
+    recon_engine = ReconciliationEngine(data_engine=data_engine, repository=repository)
     summary = recon_engine.run_full_reconciliation()
     print(f"Reconciliation: {summary.matched_count} matched, {summary.reconciliation_rate:.1f}% rate")
 
-    detector = AnomalyDetector(contamination=0.05, score_threshold=0.7)
+    detector = AnomalyDetector(contamination=0.05, score_threshold=0.7, repository=repository)
     features = detector.extract_features(data_engine.transactions, data_engine._customer_index)
     anomaly_results = detector.detect_anomalies(features)
     anomaly_count = sum(1 for r in anomaly_results if r.is_anomaly)
@@ -112,13 +132,14 @@ def run_full_pipeline_demo():
         if m.transaction_id:
             recon_map[m.transaction_id] = m.status.value
 
-    risk_engine = RiskEngine()
+    risk_engine = RiskEngine(data_engine=data_engine, repository=repository)
     risk_assessments = []
     for txn in data_engine.transactions:
         anomaly = anomaly_map.get(txn.transaction_id)
         recon_status = recon_map.get(txn.transaction_id)
         assessment = risk_engine.calculate_risk_score(txn, anomaly, recon_status)
         risk_assessments.append(assessment)
+    risk_engine.save_assessments()
 
     exposure = risk_engine.calculate_financial_exposure(risk_assessments)
     high_risk_count = len(risk_engine.get_high_risk_transactions(min_score=70.0))
@@ -132,25 +153,28 @@ def run_full_pipeline_demo():
         reconciliation_engine=recon_engine,
         anomaly_detector=detector,
         risk_engine=risk_engine,
+        repository=repository,
     )
-    controller = AIFinanceController(tool)
-    top_txn_ids = [r.transaction_id for r in risk_engine.get_high_risk_transactions(min_score=70.0)][:3]
-    if not top_txn_ids:
-        top_txn_ids = [data_engine.transactions[0].transaction_id]
+    true_llm_agent = TrueLLMAgentController.for_provider(
+        Settings.LLM_PROVIDER,
+        model=Settings.LLM_MODEL,
+    )
+    true_llm_agent.bind_tool_controller(tool)
 
-    investigation = controller.investigate("analyze high risk transactions and recommend actions", {"transaction_ids": top_txn_ids})
-    print(f"Controller Investigation: {investigation['summary']}")
+    investigation = true_llm_agent.investigate("analyze high risk transactions and recommend actions")
+    print(f"Controller Investigation: {investigation.content or investigation.thought}")
 
-    prioritized = controller.prioritize(top_txn_ids)
+    prioritized = tool.prioritize(top_txn_ids)
     if prioritized:
         top = prioritized[0]
-        recommendation = controller.recommend(top["transaction_id"])
+        recommendation = tool.recommend(top["transaction_id"])
         print(f"Top Priority: {top['transaction_id']} score={top['combined_priority']:.1f} -> {recommendation['action']}")
-        action_result = controller.act(top["transaction_id"], recommendation["action"])
-        verify_result = controller.verify(top["transaction_id"], action_result["action"])
+        action_result = tool.act(top["transaction_id"], recommendation["action"])
+        verify_result = tool.verify(top["transaction_id"], action_result["action"])
         print(f"Action: {action_result['action']} ({action_result['status']}), Verify: {verify_result['outcome']}")
 
-    print(f"Tool Calls: {len(controller.get_tool_call_history())}, Audit Entries: {len(controller.get_audit_entries())}")
+    print(f"Tool Calls: {len(tool.get_tool_call_history())}, Audit Entries: {len(true_llm_agent.get_audit_entries())}")
+    tool.flush_tool_calls()
     print("-" * 60)
 
 

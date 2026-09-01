@@ -1,7 +1,10 @@
 import uuid
+import json
+import re
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 
+from config.settings import Settings
 from src.models.schemas import Transaction
 from src.models.results import (
     AuditEntry,
@@ -13,6 +16,78 @@ from src.models.results import (
 )
 from src.interfaces.controller_interface import IAIFinanceController
 from src.engine.controller_tool import ControllerTool
+
+
+class LLMReasoner:
+    def __init__(self):
+        self.provider = Settings.LLM_PROVIDER
+        self.model = Settings.LLM_MODEL
+        self.api_key = Settings.LLM_API_KEY
+        self._client = None
+
+    @property
+    def available(self) -> bool:
+        return bool(self.api_key)
+
+    def _get_client(self):
+        if self._client is not None:
+            return self._client
+        if not self.available:
+            return None
+        try:
+            if self.provider == "anthropic":
+                from anthropic import Anthropic
+                self._client = Anthropic(api_key=self.api_key)
+            else:
+                from openai import OpenAI
+                self._client = OpenAI(api_key=self.api_key)
+        except Exception:
+            return None
+        return self._client
+
+    def plan(self, query: str, context: Dict[str, Any], tool_schemas: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        client = self._get_client()
+        if not client:
+            return []
+
+        system_prompt = (
+            "You are a financial investigation planning assistant. Given a user query and available tools, "
+            "return a JSON array of step objects. Each step must have: step_id (string), description (string), "
+            "tool (string, one of the available tool names), arguments (object with tool parameters). "
+            "Only include steps that are directly relevant to the query. If no steps are needed, return [].\n\n"
+            f"Available tools:\n{json.dumps(tool_schemas, indent=2)}"
+        )
+        user_prompt = f"Query: {query}\nContext: {json.dumps(context)}"
+
+        try:
+            if self.provider == "anthropic":
+                response = client.messages.create(
+                    model=self.model,
+                    max_tokens=1024,
+                    system=system_prompt,
+                    messages=[{"role": "user", "content": user_prompt}],
+                )
+                content = response.content[0].text if response.content else ""
+            else:
+                response = client.chat.completions.create(
+                    model=self.model,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    response_format={"type": "json_object"},
+                )
+                content = response.choices[0].message.content or ""
+
+            match = re.search(r"\[.*\]", content, re.DOTALL)
+            if not match:
+                return []
+            steps = json.loads(match.group(0))
+            if not isinstance(steps, list):
+                return []
+            return [s for s in steps if isinstance(s, dict) and "tool" in s]
+        except Exception:
+            return []
 
 
 class PlanStep:
@@ -47,6 +122,10 @@ class AIFinanceController(IAIFinanceController):
         self._tool_call_history: List[ControllerToolCall] = []
         self._last_recommendation: Optional[Dict[str, Any]] = None
         self._audit_entries: List[AuditEntry] = []
+        self._pending_audit_entries: List[AuditEntry] = []
+        self._llm = LLMReasoner()
+        self._tool_schemas = self._build_tool_schemas()
+        self.repository = getattr(controller_tool, "repository", None)
 
     def _log_audit(self, action: AuditAction, transaction_id: Optional[str], event: str, analysis: str = "", recommendation: str = "", risk_score: Optional[float] = None):
         entry = AuditEntry(
@@ -61,9 +140,34 @@ class AIFinanceController(IAIFinanceController):
             created_by="ai_controller",
         )
         self._audit_entries.append(entry)
+        self._pending_audit_entries.append(entry)
         return entry
 
-    def _react_reason(self, query: str, context: Dict[str, Any]) -> List[PlanStep]:
+    def flush_audit_entries(self) -> None:
+        if self.repository and self.repository.available and self._pending_audit_entries:
+            try:
+                self.repository.save_audit_entries(self._pending_audit_entries)
+            except Exception:
+                pass
+            self._pending_audit_entries.clear()
+
+    def _build_tool_schemas(self) -> List[Dict[str, Any]]:
+        return [
+            {"name": "get_transaction", "description": "Retrieve a transaction by ID", "parameters": {"transaction_id": "string"}},
+            {"name": "search_transactions", "description": "Search transactions by customer, merchant, status, or amount range", "parameters": {"customer_id": "string?", "merchant_id": "string?", "status": "string?", "min_amount": "string?", "max_amount": "string?"}},
+            {"name": "check_invoice", "description": "Retrieve an invoice by ID", "parameters": {"invoice_id": "string"}},
+            {"name": "check_settlement", "description": "Retrieve a settlement by ID", "parameters": {"settlement_id": "string"}},
+            {"name": "analyze_customer", "description": "Analyze customer transaction behavior", "parameters": {"customer_id": "string"}},
+            {"name": "calculate_exposure", "description": "Calculate total financial exposure and risk distribution", "parameters": {}},
+            {"name": "run_reconciliation", "description": "Run full reconciliation across transactions, payments, invoices, and settlements", "parameters": {}},
+            {"name": "run_anomaly_analysis", "description": "Run anomaly detection on all transactions", "parameters": {}},
+            {"name": "calculate_risk", "description": "Calculate risk score for a specific transaction", "parameters": {"transaction_id": "string"}},
+            {"name": "generate_financial_summary", "description": "Generate a high-level financial summary", "parameters": {}},
+            {"name": "create_alert", "description": "Create a risk alert for a transaction", "parameters": {"transaction_id": "string", "risk_level": "string"}},
+            {"name": "request_human_approval", "description": "Request human approval for a transaction action", "parameters": {"transaction_id": "string", "recommendation": "string"}},
+        ]
+
+    def _keyword_fallback_plan(self, query: str, context: Dict[str, Any]) -> List[PlanStep]:
         query_lower = query.lower()
         steps: List[PlanStep] = []
 
@@ -78,7 +182,6 @@ class AIFinanceController(IAIFinanceController):
             if customer_id:
                 steps.append(PlanStep("step_cust", f"Analyze customer {customer_id}", "analyze_customer", {"customer_id": customer_id}))
         if "transaction" in query_lower:
-            import re
             match = re.search(r"(tx[_][a-z0-9]+)", query, re.IGNORECASE)
             if match:
                 txn_id = match.group(1).upper()
@@ -94,6 +197,29 @@ class AIFinanceController(IAIFinanceController):
             steps.append(PlanStep("step_default", "Generate financial summary", "generate_financial_summary", {}))
 
         return steps
+
+    def _parse_llm_steps(self, raw_steps: List[Dict[str, Any]]) -> List[PlanStep]:
+        parsed: List[PlanStep] = []
+        for i, step in enumerate(raw_steps):
+            tool = step.get("tool", "")
+            if tool not in self.ALLOWED_TOOLS:
+                continue
+            args = step.get("arguments", {})
+            if not isinstance(args, dict):
+                args = {}
+            parsed.append(PlanStep(
+                step_id=step.get("step_id", f"llm_step_{i}"),
+                description=step.get("description", tool),
+                tool=tool,
+                arguments=args,
+            ))
+        return parsed
+
+    def _react_reason(self, query: str, context: Dict[str, Any]) -> List[PlanStep]:
+        llm_steps = self._llm.plan(query, context, self._tool_schemas)
+        if llm_steps:
+            return self._parse_llm_steps(llm_steps)
+        return self._keyword_fallback_plan(query, context)
 
     def _execute_step(self, step: PlanStep) -> Dict[str, Any]:
         if step.tool not in self.ALLOWED_TOOLS:
@@ -156,6 +282,7 @@ class AIFinanceController(IAIFinanceController):
             "summary": f"Executed {len(steps)} steps, {len(successful)} succeeded, {len(failed)} failed",
         }
         self._log_audit(AuditAction.INVESTIGATE, context.get("transaction_id"), query, analysis=reasoning, recommendation=result["summary"])
+        self.flush_audit_entries()
         return result
 
     def explain(self, transaction_id: str) -> str:
@@ -207,6 +334,7 @@ class AIFinanceController(IAIFinanceController):
 
         prioritized.sort(key=lambda x: x["combined_priority"], reverse=True)
         self._log_audit(AuditAction.PRIORITIZE, None, f"Prioritized {len(transactions)}", analysis=reasoning, recommendation=f"Top priority: {prioritized[0]['transaction_id'] if prioritized else 'none'}")
+        self.flush_audit_entries()
         return prioritized
 
     def recommend(self, transaction_id: str) -> Dict[str, Any]:
@@ -244,6 +372,7 @@ class AIFinanceController(IAIFinanceController):
         }
         self._last_recommendation = result
         self._log_audit(AuditAction.RECOMMEND, transaction_id, f"Recommendation for {transaction_id}", analysis=reasoning, recommendation=recommendation, risk_score=risk.risk_score)
+        self.flush_audit_entries()
         return result
 
     def act(self, transaction_id: str, action: str) -> Dict[str, Any]:
@@ -264,6 +393,7 @@ class AIFinanceController(IAIFinanceController):
             result = {"transaction_id": transaction_id, "action": action, "status": "unknown_action"}
 
         self._log_audit(AuditAction.ACT, transaction_id, f"Act: {action}", analysis=reasoning, recommendation=result["status"], risk_score=None)
+        self.flush_audit_entries()
         return result
 
     def verify(self, transaction_id: str, action_taken: str) -> Dict[str, Any]:
@@ -292,6 +422,7 @@ class AIFinanceController(IAIFinanceController):
             "outcome": outcome,
         }
         self._log_audit(AuditAction.VERIFY, transaction_id, f"Verify: {action_taken}", analysis=reasoning, recommendation=outcome, risk_score=current_risk)
+        self.flush_audit_entries()
         return result
 
     def get_tool_call_history(self) -> List[ControllerToolCall]:
