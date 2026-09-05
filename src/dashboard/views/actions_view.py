@@ -15,7 +15,7 @@ from src.dashboard.components import (
 
 def render_actions_view():
     """Render the transaction action center, freeze controls, and quarantine drawer."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">🛡️ Action Center & Quarantine Triage</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">Action Center & Quarantine Triage</div>', unsafe_allow_html=True)
     st.caption("Human-in-the-loop operator actions: Approve, Freeze Funds, Flag for AML Investigation, or Block & Refund")
 
     risks = st.session_state.get("risk_assessments", [])
@@ -66,7 +66,7 @@ def render_actions_view():
 
     # Bulk Actions & High-Risk Triage Drawer
     st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-    render_glass_card("High-Risk Exception Queue (Prioritized Triage)", "Individual action controls with live audit logging", "🚨")
+    render_glass_card("High-Risk Exception Queue (Prioritized Triage)", "Individual action controls with live audit logging", "")
 
     risk_df = pd.DataFrame([r.model_dump(mode="json") for r in risks])
     actionable_df = risk_df[risk_df["risk_score"] >= 50.0].sort_values("risk_score", ascending=False)
@@ -79,7 +79,7 @@ def render_actions_view():
     # Bulk Action Button
     col_bulk1, col_bulk2 = st.columns([2, 3])
     with col_bulk1:
-        if st.button("🚨 Bulk Block All Critical (>85.0) Risks", type="primary", width='stretch'):
+        if st.button("Bulk Block All Critical (>85.0) Risks", type="primary", width='stretch'):
             crit_ids = actionable_df[actionable_df["risk_score"] >= 85.0]["transaction_id"].tolist()
             controller = st.session_state.get("controller_tool")
             for cid in crit_ids:
@@ -87,7 +87,7 @@ def render_actions_view():
                     blocked_list.append(cid)
                     if controller:
                         controller.act(cid, "block")
-            st.toast(f"Quarantined and blocked {len(crit_ids)} critical transactions!", icon="🚨")
+            st.toast(f"Quarantined and blocked {len(crit_ids)} critical transactions!", icon="")
             st.rerun()
 
     st.markdown('<div style="height: 0.5rem;"></div>', unsafe_allow_html=True)
@@ -126,27 +126,27 @@ def render_actions_view():
 
         col_b1, col_b2, col_b3, col_b4, col_space = st.columns([1, 1, 1, 1, 3])
         with col_b1:
-            if st.button("✓ Approve", key=f"act_app_{txn_id}", disabled=is_app):
+            if st.button("Approve", key=f"act_app_{txn_id}", disabled=is_app):
                 approved_list.append(txn_id)
-                st.toast(f"Approved {txn_id}", icon="✅")
+                st.toast(f"Approved {txn_id}", icon="")
                 st.rerun()
         with col_b2:
-            if st.button("❄ Freeze", key=f"act_frz_{txn_id}", disabled=is_frz):
+            if st.button("Freeze", key=f"act_frz_{txn_id}", disabled=is_frz):
                 frozen_list.append(txn_id)
-                st.toast(f"Frozen {txn_id}", icon="❄️")
+                st.toast(f"Frozen {txn_id}", icon="")
                 st.rerun()
         with col_b3:
-            if st.button("⚑ Flag AML", key=f"act_flg_{txn_id}", disabled=is_flg):
+            if st.button("Flag AML", key=f"act_flg_{txn_id}", disabled=is_flg):
                 flagged_list.append(txn_id)
-                st.toast(f"Flagged {txn_id}", icon="🚩")
+                st.toast(f"Flagged {txn_id}", icon="")
                 st.rerun()
         with col_b4:
-            if st.button("✕ Block", key=f"act_blk_{txn_id}", disabled=is_blk):
+            if st.button("Block", key=f"act_blk_{txn_id}", disabled=is_blk):
                 controller = st.session_state.get("controller_tool")
                 if controller:
                     controller.act(txn_id, "block")
                 blocked_list.append(txn_id)
-                st.toast(f"Blocked {txn_id}", icon="🚫")
+                st.toast(f"Blocked {txn_id}", icon="")
                 st.rerun()
 
     st.markdown('</div>', unsafe_allow_html=True)

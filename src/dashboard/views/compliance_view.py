@@ -16,17 +16,17 @@ from src.dashboard.components import (
 
 def render_compliance_view():
     """Render SOX-404 controls, AML bylaws, and continuous compliance auditing."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">📜 Governance & SOX-404 Compliance</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">Governance & SOX-404 Compliance</div>', unsafe_allow_html=True)
     st.caption("Internal controls over financial reporting (ICFR), SOX-404 rules, AML thresholds, and automated compliance auditing")
 
     policy_engine = PolicyRAGEngine()
     data_engine = st.session_state.get("data_engine")
 
-    tab1, tab2, tab3 = st.tabs(["📋 Active Compliance Rulebook", "🔬 Evaluate Transaction", "⚡ Batch SOX Audit"])
+    tab1, tab2, tab3 = st.tabs(["Active Compliance Rulebook", "Evaluate Transaction", "Batch SOX Audit"])
 
     with tab1:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Active Governance Policies & SOX Controls", "Continuous automated compliance rules enforced on all transactions", "🛡️")
+        render_glass_card("Active Governance Policies & SOX Controls", "Continuous automated compliance rules enforced on all transactions", "")
 
         rules = policy_engine.get_all_policies()
         sev_color = {
@@ -50,7 +50,7 @@ def render_compliance_view():
                         </span>
                     </div>
                     <div style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.25rem;">
-                        📁 Category: <b style="color: #cbd5e1;">{r.category}</b> &nbsp;|&nbsp; Action: <b style="color: #38bdf8;">{r.action_required}</b>
+                        Category: <b style="color: #cbd5e1;">{r.category}</b> &nbsp;|&nbsp; Action: <b style="color: #38bdf8;">{r.action_required}</b>
                     </div>
                     <div style="color: #94a3b8; font-size: 0.78rem; margin-top: 0.35rem; line-height: 1.35;">
                         {r.description}
@@ -59,7 +59,7 @@ def render_compliance_view():
                 """, unsafe_allow_html=True)
 
         st.markdown('<div class="finova-divider"></div>', unsafe_allow_html=True)
-        with st.expander("➕ Define Custom Compliance Policy"):
+        with st.expander("Define Custom Compliance Policy"):
             c_in1, c_in2 = st.columns(2)
             with c_in1:
                 rule_id = st.text_input("Rule ID", placeholder="SOX-CORP-EXP-001")
@@ -81,7 +81,7 @@ def render_compliance_view():
                         action_required=rule_action or "FLAG_FOR_REVIEW",
                     )
                     policy_engine.add_policy(new_r)
-                    st.success(f"✅ Policy '{rule_title}' activated!")
+                    st.success(f"Policy '{rule_title}' activated!")
                     st.rerun()
                 else:
                     st.error("Rule ID and Title are required.")
@@ -89,7 +89,7 @@ def render_compliance_view():
 
     with tab2:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Transaction Policy Sandbox", "Test individual transactions against active compliance bylaws", "🔬")
+        render_glass_card("Transaction Policy Sandbox", "Test individual transactions against active compliance bylaws", "")
 
         if not data_engine or not data_engine.transactions:
             st.warning("Run the pipeline first to load transactions.")
@@ -117,13 +117,13 @@ def render_compliance_view():
                     if eval_result.is_compliant:
                         st.markdown("""
                         <div style="padding: 1rem; border-radius: 0.75rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-weight: 700; font-size: 1rem; margin-bottom: 0.75rem;">
-                            ✅ COMPLIANT — All internal controls and SOX bylaws satisfied.
+                            COMPLIANT — All internal controls and SOX bylaws satisfied.
                         </div>
                         """, unsafe_allow_html=True)
                     else:
                         st.markdown(f"""
                         <div style="padding: 1rem; border-radius: 0.75rem; background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); color: #fb7185; font-weight: 700; font-size: 1rem; margin-bottom: 0.75rem;">
-                            🚨 NON-COMPLIANT — {len(eval_result.violations)} policy violation(s) detected. Recommended Action: <code>{eval_result.recommended_action}</code>
+                            NON-COMPLIANT — {len(eval_result.violations)} policy violation(s) detected. Recommended Action: <code>{eval_result.recommended_action}</code>
                         </div>
                         """, unsafe_allow_html=True)
 
@@ -132,7 +132,7 @@ def render_compliance_view():
                         <div style="padding: 0.8rem; background: rgba(255, 255, 255, 0.02); border-left: 4px solid #f43f5e; border-radius: 0.5rem; margin-bottom: 0.5rem;">
                             <div style="font-weight: 700; color: #f8fafc;">{v.rule_title}</div>
                             <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 0.2rem;">{v.explanation}</div>
-                            <div style="color: #38bdf8; font-size: 0.75rem; margin-top: 0.25rem;">💡 Remediation: {v.remediation}</div>
+                            <div style="color: #38bdf8; font-size: 0.75rem; margin-top: 0.25rem;">Remediation: {v.remediation}</div>
                         </div>
                         """, unsafe_allow_html=True)
 
@@ -140,7 +140,7 @@ def render_compliance_view():
 
     with tab3:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Batch SOX-404 Continuous Audit", "Audit entire transaction ledger for internal control deficiencies", "⚡")
+        render_glass_card("Batch SOX-404 Continuous Audit", "Audit entire transaction ledger for internal control deficiencies", "")
 
         if not data_engine or not data_engine.transactions:
             st.warning("Run the pipeline first.")
@@ -157,11 +157,11 @@ def render_compliance_view():
 
                     c1, c2, c3 = st.columns(3)
                     with c1:
-                        render_kpi_card("Audited Records", f"{len(batch_results):,}", icon="📊")
+                        render_kpi_card("Audited Records", f"{len(batch_results):,}", icon="")
                     with c2:
-                        render_kpi_card("Deficiencies Found", f"{non_compliant:,}", delta="Violations" if non_compliant > 0 else "Clean", delta_type="down" if non_compliant > 0 else "up", icon="🚨")
+                        render_kpi_card("Deficiencies Found", f"{non_compliant:,}", delta="Violations" if non_compliant > 0 else "Clean", delta_type="down" if non_compliant > 0 else "up", icon="")
                     with c3:
-                        render_kpi_card("SOX Readiness Score", f"{comp_rate:.1f}%", delta="Target >= 98%", delta_type="up" if comp_rate >= 95 else "down", icon="✅")
+                        render_kpi_card("SOX Readiness Score", f"{comp_rate:.1f}%", delta="Target >= 98%", delta_type="up" if comp_rate >= 95 else "down", icon="")
 
                     violations_list = []
                     for r in batch_results:

@@ -9,6 +9,8 @@ import plotly.graph_objects as go
 import plotly.express as px
 from typing import Any, Dict, Optional, List
 
+from src.dashboard.theme_config import get_current_theme
+
 
 def render_top_header(
     title: str = "FINOVA",
@@ -19,12 +21,12 @@ def render_top_header(
     """Render the executive top bar with branding and live status."""
     scenario_html = ""
     if scenario_name:
-        scenario_html = f'<div class="scenario-pill">🎯 Scenario: <b>{scenario_name}</b></div>'
+        scenario_html = f'<div class="scenario-pill">Scenario: <b>{scenario_name}</b></div>'
 
     st.markdown(f"""
     <div class="finova-header-container animate-fade">
         <div class="finova-brand-badge">
-            <div class="finova-logo-icon">🛡️</div>
+            <div class="finova-logo-icon"></div>
             <div>
                 <div class="finova-title-text">{title}</div>
                 <div class="finova-tagline-text">{tagline}</div>
@@ -46,7 +48,7 @@ def render_kpi_card(
     value: str,
     delta: Optional[str] = None,
     delta_type: str = "up",  # "up", "down", "neutral"
-    icon: str = "📊",
+    icon: str = "",
     subtitle: Optional[str] = None,
 ):
     """Render an ultra-sleek KPI card with gradient accent and delta trend."""
@@ -93,21 +95,22 @@ def render_action_pill(status: str) -> str:
     """Return HTML snippet for transaction action status."""
     st_lower = status.lower()
     if "approv" in st_lower:
-        return '<span class="badge-status badge-approved">✓ APPROVED</span>'
+        return '<span class="badge-status badge-approved">APPROVED</span>'
     elif "freez" in st_lower or "frozen" in st_lower:
-        return '<span class="badge-status badge-frozen">❄ FROZEN</span>'
+        return '<span class="badge-status badge-frozen">FROZEN</span>'
     elif "flag" in st_lower:
-        return '<span class="badge-status badge-flagged">⚑ FLAGGED AML</span>'
+        return '<span class="badge-status badge-flagged">FLAGGED AML</span>'
     elif "block" in st_lower:
-        return '<span class="badge-status badge-blocked">✕ BLOCKED</span>'
+        return '<span class="badge-status badge-blocked">BLOCKED</span>'
     else:
-        return '<span class="badge-status badge-pending">⏱ PENDING REVIEW</span>'
+        return '<span class="badge-status badge-pending">PENDING REVIEW</span>'
 
 
 def apply_finova_plotly_theme(fig: go.Figure, height: int = 380, title: Optional[str] = None) -> go.Figure:
     """Apply Obsidian dark theme with glowing neon styling to any Plotly figure."""
+    theme = get_current_theme()
     fig.update_layout(
-        template="plotly_dark",
+        template=theme.get("plotly_template", "plotly_dark"),
         paper_bgcolor="rgba(0, 0, 0, 0)",
         plot_bgcolor="rgba(11, 17, 32, 0.4)",
         font=dict(
@@ -127,13 +130,13 @@ def apply_finova_plotly_theme(fig: go.Figure, height: int = 380, title: Optional
             gridcolor="rgba(255, 255, 255, 0.05)",
             zerolinecolor="rgba(255, 255, 255, 0.1)",
             tickfont=dict(color="#64748b", size=10),
-            titlefont=dict(color="#94a3b8", size=11),
+            title=dict(font=dict(color="#94a3b8", size=11)),
         ),
         yaxis=dict(
             gridcolor="rgba(255, 255, 255, 0.05)",
             zerolinecolor="rgba(255, 255, 255, 0.1)",
             tickfont=dict(color="#64748b", size=10),
-            titlefont=dict(color="#94a3b8", size=11),
+            title=dict(font=dict(color="#94a3b8", size=11)),
         ),
         legend=dict(
             font=dict(color="#94a3b8", size=10),

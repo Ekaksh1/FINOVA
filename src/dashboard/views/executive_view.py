@@ -20,7 +20,7 @@ from src.dashboard.components import (
 
 def render_executive_view():
     """Render the executive cockpit overview."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">⚡ Executive Command Center</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">Executive Command Center</div>', unsafe_allow_html=True)
     st.caption("Real-time financial control, risk quantification & automated ledger intelligence")
 
     data_engine = st.session_state.get("data_engine")
@@ -49,7 +49,7 @@ def render_executive_view():
             value=f"₹{total_amount:,.0f}",
             delta=f"{total_txns:,} txns",
             delta_type="neutral",
-            icon="💳",
+            icon="",
             subtitle="Processed",
         )
     with c2:
@@ -58,7 +58,7 @@ def render_executive_view():
             value=f"{recon_rate:.1f}%",
             delta="+2.4% vs prev" if recon_rate >= 90 else "-4.1% breach",
             delta_type="up" if recon_rate >= 90 else "down",
-            icon="⚖️",
+            icon="",
             subtitle="Target >= 95%",
         )
     with c3:
@@ -67,7 +67,7 @@ def render_executive_view():
             value=f"{anomaly_count:,}",
             delta=f"{anomaly_pct:.1f}% rate",
             delta_type="down" if anomaly_pct > 5 else "up",
-            icon="🚨",
+            icon="",
             subtitle=f"Cutoff {st.session_state.get('score_threshold', 0.7):.2f}",
         )
     with c4:
@@ -76,7 +76,7 @@ def render_executive_view():
             value=f"{len(high_critical_risks):,}",
             delta="Quarantine Required" if high_critical_risks else "Clean",
             delta_type="down" if high_critical_risks else "up",
-            icon="🛡️",
+            icon="",
             subtitle=f"{len([r for r in risks if r.risk_score >= 90.0])} critical",
         )
     with c5:
@@ -85,7 +85,7 @@ def render_executive_view():
             value=f"₹{total_exposure:,.0f}",
             delta="Value-at-Risk",
             delta_type="down" if total_exposure > 200000 else "neutral",
-            icon="💰",
+            icon="",
             subtitle="Quantified",
         )
 
@@ -96,7 +96,7 @@ def render_executive_view():
 
     with col_chart_1:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Transaction Velocity & Exposure Timeline", "Hourly financial throughput with overlaid risk exposure", "📈")
+        render_glass_card("Transaction Velocity & Exposure Timeline", "Hourly financial throughput with overlaid risk exposure", "")
         
         # Build timeline series
         txn_data = []
@@ -139,7 +139,7 @@ def render_executive_view():
                     name="High Risk Anomaly",
                     marker=dict(size=10, color="#f43f5e", symbol="circle", line=dict(color="#ffffff", width=1.5)),
                     hovertext=htext,
-                    hovertemplate="<b>🚨 Alert:</b> %{hovertext}<br><b>Amount:</b> ₹%{y:,.2f}<extra></extra>",
+                    hovertemplate="<b>Alert:</b> %{hovertext}<br><b>Amount:</b> ₹%{y:,.2f}<extra></extra>",
                 ))
 
         apply_finova_plotly_theme(fig_timeline, height=340)
@@ -148,7 +148,7 @@ def render_executive_view():
 
     with col_chart_2:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Risk Tier Distribution", "Breakdown by quantified severity level", "🎯")
+        render_glass_card("Risk Tier Distribution", "Breakdown by quantified severity level", "")
         
         if risks:
             risk_df = pd.DataFrame([r.model_dump(mode="json") for r in risks])
@@ -191,7 +191,7 @@ def render_executive_view():
 
     with col_alert_1:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Top Urgent Risk Alerts", "Transactions requiring immediate controller quarantine or review", "⚠️")
+        render_glass_card("Top Urgent Risk Alerts", "Transactions requiring immediate controller quarantine or review", "")
         
         if high_critical_risks:
             top_urgent = sorted(high_critical_risks, key=lambda r: r.risk_score, reverse=True)[:5]
@@ -217,17 +217,17 @@ def render_executive_view():
                 </div>
                 """, unsafe_allow_html=True)
         else:
-            st.success("✅ No critical risk anomalies detected in the current active batch.")
+            st.success("No critical risk anomalies detected in the current active batch.")
         st.markdown('</div>', unsafe_allow_html=True)
 
     with col_alert_2:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Autonomous Controller Status", "Live intelligence and active policies", "🤖")
+        render_glass_card("Autonomous Controller Status", "Live intelligence and active policies", "")
         
         st.markdown("""
         <div style="padding: 0.85rem; background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 0.75rem; margin-bottom: 0.75rem;">
             <div style="font-weight: 700; font-size: 0.85rem; color: #a5b4fc; display: flex; align-items: center; gap: 0.4rem;">
-                <span>⚡</span> Policy Enforcement Active
+                Policy Enforcement Active
             </div>
             <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.35rem; line-height: 1.4;">
                 SOX-404 segregation of duties, AML velocity caps, and circular fund flow filters are actively analyzing all transaction events.

@@ -20,7 +20,7 @@ from src.dashboard.components import (
 
 def render_risk_view():
     """Render the ML Anomaly Detection and Risk Intelligence view."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">🚨 ML Anomaly Detection & Risk Engine</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">ML Anomaly Detection & Risk Engine</div>', unsafe_allow_html=True)
     st.caption("Unsupervised Isolation Forest, statistical feature Z-scores, and multi-factor financial risk quantification")
 
     anomalies = st.session_state.get("anomaly_results", [])
@@ -47,7 +47,7 @@ def render_risk_view():
             value=f"{anomaly_count:,}",
             delta=f"{anomaly_count / max(len(anomaly_df), 1) * 100:.1f}% of total",
             delta_type="down" if anomaly_count > 10 else "neutral",
-            icon="🚨",
+            icon="",
             subtitle="Isolation Forest",
         )
     with c2:
@@ -56,7 +56,7 @@ def render_risk_view():
             value=f"{avg_score:.3f}",
             delta=f"Threshold {st.session_state.get('score_threshold', 0.7):.2f}",
             delta_type="neutral",
-            icon="📈",
+            icon="",
             subtitle="Normalized [0, 1]",
         )
     with c3:
@@ -65,7 +65,7 @@ def render_risk_view():
             value=f"{high_risk_count:,}",
             delta=f"{len([r for r in risks if r.risk_score >= 90.0])} Critical",
             delta_type="down" if high_risk_count > 0 else "up",
-            icon="🛡️",
+            icon="",
             subtitle="Risk Score >= 75",
         )
     with c4:
@@ -74,7 +74,7 @@ def render_risk_view():
             value=f"₹{total_exposure:,.0f}",
             delta="Quantified Exposure",
             delta_type="neutral",
-            icon="💰",
+            icon="",
             subtitle="Aggregate Risk",
         )
 
@@ -85,7 +85,7 @@ def render_risk_view():
 
     with col_pca:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Feature Space Projection (PCA 2D Cluster Map)", "Unsupervised dimensional reduction highlighting anomalous separation", "🌌")
+        render_glass_card("Feature Space Projection (PCA 2D Cluster Map)", "Unsupervised dimensional reduction highlighting anomalous separation", "")
         
         # Extract features for PCA
         txns = data_engine.transactions
@@ -120,7 +120,7 @@ def render_risk_view():
                 "Transaction_ID": [t.transaction_id for t in txns],
                 "Amount": [float(t.amount) for t in txns],
                 "Risk_Level": [risk_map.get(t.transaction_id, {}).get("risk_level", "low") for t in txns],
-                "Is_Anomaly": ["⚠️ Anomaly" if anomaly_map.get(t.transaction_id, {}).get("is_anomaly") else "✅ Normal" for t in txns],
+                "Is_Anomaly": ["Anomaly" if anomaly_map.get(t.transaction_id, {}).get("is_anomaly") else "Normal" for t in txns],
                 "Risk_Score": [risk_map.get(t.transaction_id, {}).get("risk_score", 0) for t in txns],
             })
 
@@ -129,7 +129,7 @@ def render_risk_view():
                 x="PCA_1",
                 y="PCA_2",
                 color="Is_Anomaly",
-                color_discrete_map={"⚠️ Anomaly": "#f43f5e", "✅ Normal": "#6366f1"},
+                color_discrete_map={"Anomaly": "#f43f5e", "Normal": "#6366f1"},
                 size="Amount",
                 size_max=16,
                 hover_data=["Transaction_ID", "Amount", "Risk_Score", "Risk_Level"],
@@ -144,7 +144,7 @@ def render_risk_view():
 
     with col_dist:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Risk Score Frequency Distribution", "Kernel density and threshold markers (High >= 75, Critical >= 90)", "📊")
+        render_glass_card("Risk Score Frequency Distribution", "Kernel density and threshold markers (High >= 75, Critical >= 90)", "")
 
         fig_hist = px.histogram(
             risk_df,
@@ -173,7 +173,7 @@ def render_risk_view():
 
     # Top Risk Transactions Table
     st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-    render_glass_card("Top High-Risk Transactions (Prioritized by Risk Score & Exposure)", "Ranked list of highest priority exceptions", "🚨")
+    render_glass_card("Top High-Risk Transactions (Prioritized by Risk Score & Exposure)", "Ranked list of highest priority exceptions", "")
 
     top_risk_df = risk_df.sort_values("risk_score", ascending=False).head(20)
     st.dataframe(

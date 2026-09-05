@@ -16,16 +16,16 @@ from src.dashboard.components import (
 
 def render_webhook_view():
     """Render the real-time payment gateway webhook test bench."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">⚡ Real-Time Webhook Simulator (Sub-15ms Decision Engine)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">Real-Time Webhook Simulator (Sub-15ms Decision Engine)</div>', unsafe_allow_html=True)
     st.caption("Simulate incoming Stripe, Razorpay, and Generic payment events with instantaneous fraud risk triage")
 
     api_base = "http://localhost:8000"
 
-    tab_stripe, tab_rzp, tab_gen = st.tabs(["🔵 Stripe Webhook", "🟠 Razorpay Webhook", "📦 Generic Transaction"])
+    tab_stripe, tab_rzp, tab_gen = st.tabs(["Stripe Webhook", "Razorpay Webhook", "Generic Transaction"])
 
     with tab_stripe:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Simulate Stripe `payment_intent` Event", "Send real-time webhook payload to FINOVA gateway endpoint", "💳")
+        render_glass_card("Simulate Stripe `payment_intent` Event", "Send real-time webhook payload to FINOVA gateway endpoint", "")
 
         c1, c2 = st.columns(2)
         with c1:
@@ -55,10 +55,10 @@ def render_webhook_view():
             }
         }
 
-        with st.expander("📝 View Raw JSON Payload", expanded=False):
+        with st.expander("View Raw JSON Payload", expanded=False):
             st.json(payload)
 
-        if st.button("🚀 Fire Stripe Webhook Event", type="primary", key="btn_fire_stripe"):
+        if st.button("Fire Stripe Webhook Event", type="primary", key="btn_fire_stripe"):
             try:
                 t0 = time.time()
                 resp = requests.post(f"{api_base}/api/v1/webhooks/stripe", json=payload, timeout=4)
@@ -74,7 +74,7 @@ def render_webhook_view():
 
     with tab_rzp:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Simulate Razorpay `payment.captured` Event", "Direct UPI / Card captured event simulation", "⚡")
+        render_glass_card("Simulate Razorpay `payment.captured` Event", "Direct UPI / Card captured event simulation", "")
 
         c1, c2 = st.columns(2)
         with c1:
@@ -103,10 +103,10 @@ def render_webhook_view():
             }
         }
 
-        with st.expander("📝 View Raw JSON Payload", expanded=False):
+        with st.expander("View Raw JSON Payload", expanded=False):
             st.json(rzp_payload)
 
-        if st.button("🚀 Fire Razorpay Webhook Event", type="primary", key="btn_fire_rzp"):
+        if st.button("Fire Razorpay Webhook Event", type="primary", key="btn_fire_rzp"):
             try:
                 t0 = time.time()
                 resp = requests.post(f"{api_base}/api/v1/webhooks/razorpay", json=rzp_payload, timeout=4)
@@ -122,7 +122,7 @@ def render_webhook_view():
 
     with tab_gen:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Generic Transaction Ingestion Webhook", "Direct schema validation and real-time risk assessment", "📦")
+        render_glass_card("Generic Transaction Ingestion Webhook", "Direct schema validation and real-time risk assessment", "")
 
         c1, c2 = st.columns(2)
         with c1:
@@ -149,10 +149,10 @@ def render_webhook_view():
             "fees": "0.00",
         }
 
-        with st.expander("📝 View Raw JSON Payload", expanded=False):
+        with st.expander("View Raw JSON Payload", expanded=False):
             st.json(txn_payload)
 
-        if st.button("🚀 Fire Generic Webhook Event", type="primary", key="btn_fire_gen"):
+        if st.button("Fire Generic Webhook Event", type="primary", key="btn_fire_gen"):
             try:
                 t0 = time.time()
                 resp = requests.post(f"{api_base}/api/v1/webhooks/generic", json=txn_payload, timeout=4)
@@ -183,7 +183,7 @@ def _render_decision_badge(data: dict, client_latency: float):
     <div style="padding: 1.25rem; border-radius: 0.9rem; background: rgba(13, 21, 39, 0.85); border: 2px solid {color}; box-shadow: 0 0 25px {color}33; margin: 1rem 0;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
             <div style="font-size: 1.15rem; font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem;">
-                <span>⚡</span> Sub-15ms Real-Time Decision
+                Sub-15ms Real-Time Decision
             </div>
             <span style="background: {color}25; color: {color}; padding: 0.4rem 1rem; border-radius: 9999px; font-weight: 800; font-size: 0.95rem; border: 2px solid {color}66; letter-spacing: 0.05em;">
                 {action}
@@ -201,7 +201,7 @@ def _render_decision_badge(data: dict, client_latency: float):
             <div style="background: rgba(255, 255, 255, 0.03); padding: 0.65rem; border-radius: 0.5rem; text-align: center;">
                 <div style="color: var(--text-muted); font-size: 0.68rem; text-transform: uppercase;">Anomaly Detected</div>
                 <div style="color: {'#f43f5e' if data.get('is_anomaly') else '#10b981'}; font-weight: 800; font-size: 1.1rem;">
-                    {'⚠️ YES' if data.get('is_anomaly') else '✅ NO'}
+                    {'YES' if data.get('is_anomaly') else 'NO'}
                 </div>
             </div>
             <div style="background: rgba(255, 255, 255, 0.03); padding: 0.65rem; border-radius: 0.5rem; text-align: center;">

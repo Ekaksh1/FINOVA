@@ -20,6 +20,7 @@ import streamlit as st
 import pandas as pd
 
 from config.settings import Settings
+from src.dashboard.theme_config import get_theme_names, get_current_theme, generate_css, THEMES
 from src.dashboard.styles import FINOVA_CSS
 from src.dashboard.components import render_top_header
 
@@ -44,7 +45,7 @@ except ImportError:
 
 st.set_page_config(
     page_title="FINOVA — AI Finance Controller & Risk Intelligence",
-    page_icon="🛡️",
+    page_icon="",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -74,7 +75,7 @@ def init_session_state():
         "contamination": 0.05,
         "score_threshold": 0.70,
         "run_ai_investigation": False,
-        "selected_scenario": "🟢 Standard Business Day",
+        "selected_scenario": "Standard Business Day",
         "blocked_transactions": [],
         "frozen_transactions": [],
         "flagged_transactions": [],
@@ -82,6 +83,7 @@ def init_session_state():
         "ingested_files": [],
         "latest_ai_result": None,
         "_css_injected": False,
+        "selected_theme": get_current_theme()["name"],
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -89,8 +91,13 @@ def init_session_state():
 
 
 def inject_css():
-    """Inject custom Obsidian FinTech CSS styling."""
-    st.markdown(FINOVA_CSS, unsafe_allow_html=True)
+    """Inject custom theme-aware CSS styling."""
+    theme_name = st.session_state.get("selected_theme", "Obsidian")
+    if theme_name not in get_theme_names():
+        theme_name = "Obsidian"
+    theme = THEMES[theme_name]
+    css = generate_css(theme)
+    st.markdown(css, unsafe_allow_html=True)
 
 
 def create_repository():
@@ -250,7 +257,7 @@ def main():
     with st.sidebar:
         st.markdown("""
         <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.5rem;">
-            <div style="font-size: 1.5rem; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99,102,241,0.4); border-radius: 0.5rem; padding: 0.2rem 0.45rem;">🛡️</div>
+            <div style="font-size: 1.5rem; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99,102,241,0.4); border-radius: 0.5rem; padding: 0.2rem 0.45rem;"></div>
             <div>
                 <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.3rem; font-weight: 800; background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">FINOVA</div>
                 <div style="font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">AI Finance Controller</div>
@@ -259,21 +266,21 @@ def main():
         """, unsafe_allow_html=True)
         st.markdown('<div class="finova-divider"></div>', unsafe_allow_html=True)
 
-        st.markdown('<div style="font-size: 0.78rem; font-weight: 700; color: #a5b4fc; text-transform: uppercase; margin-bottom: 0.35rem;">🎯 Scenario Presets</div>', unsafe_allow_html=True)
+        st.markdown('<div style="font-size: 0.78rem; font-weight: 700; color: #a5b4fc; text-transform: uppercase; margin-bottom: 0.35rem;">Scenario Presets</div>', unsafe_allow_html=True)
         scenario_options = [
-            "🟢 Standard Business Day",
-            "🚨 Card Testing Velocity Attack",
-            "🕸️ Mule Ring Infiltration",
-            "📜 SOX-404 Compliance Wave",
-            "⚙️ Custom Parameters",
+            "Standard Business Day",
+            "Card Testing Velocity Attack",
+            "Mule Ring Infiltration",
+            "SOX-404 Compliance Wave",
+            "Custom Parameters",
         ]
         chosen_scenario = st.selectbox("Scenario", scenario_options, index=0, label_visibility="collapsed")
         if chosen_scenario != st.session_state.get("selected_scenario"):
             st.session_state.selected_scenario = chosen_scenario
-            if chosen_scenario != "⚙️ Custom Parameters":
+            if chosen_scenario != "Custom Parameters":
                 apply_scenario_preset(chosen_scenario)
 
-        with st.expander("⚙️ Pipeline Hyperparameters", expanded=(chosen_scenario == "⚙️ Custom Parameters")):
+        with st.expander("Pipeline Hyperparameters", expanded=(chosen_scenario == "Custom Parameters")):
             st.session_state.seed = st.number_input("Random Seed", value=st.session_state.seed, step=1)
             st.session_state.n_transactions = st.number_input("Transactions", value=st.session_state.n_transactions, min_value=50, max_value=5000, step=50)
             st.session_state.contamination = st.slider("Contamination Rate", 0.01, 0.25, st.session_state.contamination, 0.01)
@@ -284,7 +291,7 @@ def main():
         if st.session_state.pipeline_running:
             st.markdown("""
             <div style="padding: 0.75rem; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 0.65rem; margin: 0.75rem 0;">
-                <div style="font-weight: 700; font-size: 0.8rem; color: #a5b4fc; margin-bottom: 0.3rem;">⚡ Engine Running...</div>
+                <div style="font-weight: 700; font-size: 0.8rem; color: #a5b4fc; margin-bottom: 0.3rem;">Engine Running...</div>
             </div>
             """, unsafe_allow_html=True)
             st.progress(st.session_state.pipeline_progress)
@@ -315,17 +322,26 @@ def main():
                 time.sleep(1.5)
                 st.rerun()
         else:
-            if st.button("🚀 Run Financial Pipeline", type="primary", width='stretch'):
+            if st.button("Run Financial Pipeline", type="primary", width='stretch'):
                 start_pipeline()
                 st.rerun()
 
         if st.session_state.pipeline_status == "completed":
-            st.success("✅ Pipeline Active & Synced")
+            st.success("Pipeline Active & Synced")
         elif st.session_state.pipeline_status == "error":
             st.error(f"Error: {st.session_state.pipeline_error}")
 
         st.markdown('<div class="finova-divider"></div>', unsafe_allow_html=True)
         st.caption(f"FINOVA Cockpit v{Settings.VERSION} • Core Engine Active")
+
+        st.markdown('<div class="finova-divider"></div>', unsafe_allow_html=True)
+        st.markdown('<div style="font-size: 0.78rem; font-weight: 700; color: #a5b4fc; text-transform: uppercase; margin-bottom: 0.35rem;">Theme</div>', unsafe_allow_html=True)
+        current_theme = st.session_state.get("selected_theme", "Obsidian")
+        theme_options = get_theme_names()
+        selected_theme = st.selectbox("Dashboard Theme", theme_options, index=theme_options.index(current_theme) if current_theme in theme_options else 0, label_visibility="collapsed")
+        if selected_theme != current_theme:
+            st.session_state.selected_theme = selected_theme
+            st.rerun()
 
     # Render Executive Top Bar
     render_top_header(
@@ -339,7 +355,7 @@ def main():
     if not st.session_state.pipeline_ran and not st.session_state.pipeline_running:
         st.markdown("""
         <div class="finova-card animate-fade" style="text-align: center; padding: 2.5rem 1.5rem;">
-            <div style="font-size: 3rem; margin-bottom: 0.5rem;">🛡️</div>
+            <div style="font-size: 3rem; margin-bottom: 0.5rem;"></div>
             <div class="finova-title-text" style="font-size: 2.2rem;">Welcome to FINOVA Cockpit</div>
             <div style="color: var(--text-secondary); max-width: 650px; margin: 0.5rem auto 1.5rem auto; font-size: 0.95rem; line-height: 1.5;">
                 From raw financial transactions to intelligent control. Execute 3-way continuous reconciliation, unsupervised ML anomaly detection, SOX-404 governance, and autonomous AI investigations.
@@ -351,7 +367,7 @@ def main():
         with col_w1:
             st.markdown("""
             <div class="finova-card-static" style="height: 100%;">
-                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">⚖️</div>
+                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;"></div>
                 <div style="font-weight: 700; color: #f8fafc; font-size: 1.05rem;">3-Way Reconciliation</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem;">
                     Continuous matching across internal ledger, payment gateways, and bank settlement statements with interactive Sankey flow.
@@ -361,7 +377,7 @@ def main():
         with col_w2:
             st.markdown("""
             <div class="finova-card-static" style="height: 100%;">
-                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🚨</div>
+                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;"></div>
                 <div style="font-weight: 700; color: #f8fafc; font-size: 1.05rem;">ML Anomaly & Risk Engine</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem;">
                     Isolation Forest, PCA 2D/3D feature clustering, and multi-factor risk quantification prioritizing high-exposure events.
@@ -371,7 +387,7 @@ def main():
         with col_w3:
             st.markdown("""
             <div class="finova-card-static" style="height: 100%;">
-                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🤖</div>
+                <div style="font-size: 1.5rem; margin-bottom: 0.4rem;"></div>
                 <div style="font-weight: 700; color: #f8fafc; font-size: 1.05rem;">Autonomous AI Controller</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem;">
                     Agentic Chain-of-Thought (CoT) forensic investigations, tool execution traces, and instant 1-click quarantine triage.
@@ -380,7 +396,7 @@ def main():
             """, unsafe_allow_html=True)
 
         st.markdown('<div style="text-align: center; margin-top: 1.5rem;">', unsafe_allow_html=True)
-        if st.button("🚀 Initialize & Run Financial Pipeline", type="primary"):
+        if st.button("Initialize & Run Financial Pipeline", type="primary"):
             start_pipeline()
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)

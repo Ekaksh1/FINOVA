@@ -17,7 +17,7 @@ from src.dashboard.components import (
 
 def render_reconciliation_view():
     """Render the 3-Way Reconciliation flow and Sankey diagram."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">⚖️ 3-Way Reconciliation Flow</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">3-Way Reconciliation Flow</div>', unsafe_allow_html=True)
     st.caption("Continuous multi-tier automated matching between Internal Ledger, Payment Gateways & Bank Settlements")
 
     recon = st.session_state.get("reconciliation_summary")
@@ -37,7 +37,7 @@ def render_reconciliation_view():
             value=f"{recon.matched_count:,}",
             delta=f"{recon.reconciliation_rate:.1f}% Match Rate",
             delta_type="up" if recon.reconciliation_rate >= 90 else "down",
-            icon="✅",
+            icon="",
             subtitle="Fully Settled",
         )
     with c2:
@@ -46,7 +46,7 @@ def render_reconciliation_view():
             value=f"{recon.unmatched_count + recon.missing_count:,}",
             delta=f"{recon.missing_count} missing in bank",
             delta_type="down" if recon.missing_count > 0 else "neutral",
-            icon="❌",
+            icon="",
             subtitle="Ledger Gaps",
         )
     with c3:
@@ -55,7 +55,7 @@ def render_reconciliation_view():
             value=f"{recon.amount_mismatch_count:,}",
             delta="Fee / Currency Variance",
             delta_type="down" if recon.amount_mismatch_count > 0 else "up",
-            icon="💰",
+            icon="",
             subtitle="Discrepant",
         )
     with c4:
@@ -64,7 +64,7 @@ def render_reconciliation_view():
             value=f"{recon.timing_mismatch_count:,}",
             delta=f"{recon.duplicate_count} duplicates",
             delta_type="neutral",
-            icon="⏱️",
+            icon="",
             subtitle="Settlement Lag",
         )
 
@@ -72,7 +72,7 @@ def render_reconciliation_view():
 
     # Sankey Diagram Card
     st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-    render_glass_card("Multi-Tier Settlement Flow (Sankey Diagram)", "Flow from Internal Ledger through Gateways to Bank Settlement Status", "🌊")
+    render_glass_card("Multi-Tier Settlement Flow (Sankey Diagram)", "Flow from Internal Ledger through Gateways to Bank Settlement Status", "")
 
     labels = [
         "Internal Transactions",      # 0
@@ -145,7 +145,7 @@ def render_reconciliation_view():
 
     with c_bar:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Discrepancy Root Causes", "Categorical breakdown of reconciliation exceptions", "📊")
+        render_glass_card("Discrepancy Root Causes", "Categorical breakdown of reconciliation exceptions", "")
         
         breakdown_data = {
             "Matched": recon.matched_count,
@@ -182,7 +182,7 @@ def render_reconciliation_view():
 
     with c_list:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Reconciliation Match Ledger", "Detailed status of matched and discrepant transactions", "📑")
+        render_glass_card("Reconciliation Match Ledger", "Detailed status of matched and discrepant transactions", "")
         
         if matches:
             match_records = []

@@ -18,7 +18,7 @@ from src.dashboard.components import (
 
 def render_graph_view():
     """Render the bipartite transaction network fraud & collusion dashboard."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">🕸️ Network & Graph Intelligence</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">Network & Graph Intelligence</div>', unsafe_allow_html=True)
     st.caption("Bipartite transaction graph analytics for mule account identification, collusion rings, and circular fund flows")
 
     data_engine = st.session_state.get("data_engine")
@@ -43,7 +43,7 @@ def render_graph_view():
             value=f"{report.total_nodes:,}",
             delta="Entities",
             delta_type="neutral",
-            icon="🔵",
+            icon="",
             subtitle="Customers & Merchants",
         )
     with c2:
@@ -52,7 +52,7 @@ def render_graph_view():
             value=f"{report.total_edges:,}",
             delta="Flows",
             delta_type="neutral",
-            icon="↔️",
+            icon="",
             subtitle="Transaction Links",
         )
     with c3:
@@ -61,7 +61,7 @@ def render_graph_view():
             value=f"{len(report.mule_accounts):,}",
             delta="High Risk" if report.mule_accounts else "Clean",
             delta_type="down" if report.mule_accounts else "up",
-            icon="🎯",
+            icon="",
             subtitle="Rapid Pass-Through",
         )
     with c4:
@@ -70,7 +70,7 @@ def render_graph_view():
             value=f"{suspicious_clusters:,}",
             delta="Quarantine" if suspicious_clusters > 0 else "None",
             delta_type="down" if suspicious_clusters > 0 else "up",
-            icon="🔴",
+            icon="",
             subtitle="Bipartite Cliques",
         )
 
@@ -81,7 +81,7 @@ def render_graph_view():
 
     with col_graph:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Bipartite Network Graph (Top Active Entities)", "Blue=Customers, Cyan=Merchants, Glowing Red=Detected Mule Nodes", "🌐")
+        render_glass_card("Bipartite Network Graph (Top Active Entities)", "Blue=Customers, Cyan=Merchants, Glowing Red=Detected Mule Nodes", "")
 
         txns = data_engine.transactions[:160]
         mule_ids = {m.node_id for m in report.mule_accounts}
@@ -119,7 +119,7 @@ def render_graph_view():
             text=[f"{c[:6]}" for c in all_custs],
             textposition='middle left',
             textfont=dict(size=8, color='#94a3b8'),
-            hovertext=[f"<b>Customer:</b> {c}<br>{'🚨 MULE ACCOUNT CANDIDATE' if c in mule_ids else 'Normal Client'}" for c in all_custs],
+            hovertext=[f"<b>Customer:</b> {c}<br>{'MULE ACCOUNT CANDIDATE' if c in mule_ids else 'Normal Client'}" for c in all_custs],
             name='Customers'
         )
 
@@ -151,7 +151,7 @@ def render_graph_view():
 
     with col_mules:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Mule Account Detections", "Accounts exhibiting rapid pass-through velocity", "🎯")
+        render_glass_card("Mule Account Detections", "Accounts exhibiting rapid pass-through velocity", "")
         
         if report.mule_accounts:
             for m in report.mule_accounts[:6]:
@@ -168,16 +168,16 @@ def render_graph_view():
                         Throughput Volume: <b style="color: #38bdf8;">₹{m.total_volume:,.0f}</b> &nbsp;|&nbsp; Txns: <b>{m.tx_count}</b>
                     </div>
                     <div style="font-size: 0.72rem; color: #cbd5e1; margin-top: 0.25rem;">
-                        💡 {m.risk_reasons[0] if m.risk_reasons else 'Rapid pass-through funds velocity'}
+                         {m.risk_reasons[0] if m.risk_reasons else 'Rapid pass-through funds velocity'}
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
         else:
-            st.success("✅ No mule accounts detected in this dataset.")
+            st.success("No mule accounts detected in this dataset.")
 
         # Circular Fund Flows
         if report.circular_flows:
-            st.markdown('<div style="margin-top: 1rem; font-size: 0.85rem; font-weight: 700; color: #fbbf24;">🔄 Circular Fund Flows Detected</div>', unsafe_allow_html=True)
+            st.markdown('<div style="margin-top: 1rem; font-size: 0.85rem; font-weight: 700; color: #fbbf24;">Circular Fund Flows Detected</div>', unsafe_allow_html=True)
             for cyc in report.circular_flows[:4]:
                 st.markdown(f"""
                 <div style="padding: 0.6rem 0.8rem; background: rgba(245, 158, 11, 0.08); border-left: 3px solid #f59e0b; border-radius: 0.5rem; margin-top: 0.4rem; font-size: 0.75rem; color: #e2e8f0;">
@@ -191,7 +191,7 @@ def render_graph_view():
     if report.collusion_clusters:
         st.markdown('<div class="finova-divider"></div>', unsafe_allow_html=True)
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Collusion Clusters & Merchant Rings", "Dense bipartite subgraphs with coordinated chargebacks/failures", "🏪")
+        render_glass_card("Collusion Clusters & Merchant Rings", "Dense bipartite subgraphs with coordinated chargebacks/failures", "")
 
         cluster_records = []
         for c in report.collusion_clusters:
@@ -202,7 +202,7 @@ def render_graph_view():
                 "Txns": c.transaction_count,
                 "Total Amount": f"₹{c.total_amount:,.0f}",
                 "Failure Rate": f"{c.failed_rate*100:.1f}%",
-                "Suspicious": "🔴 YES" if c.is_suspicious else "✅ NO",
+                "Suspicious": "YES" if c.is_suspicious else "NO",
                 "Reason": c.suspicion_reason[:60] if c.is_suspicious else "Normal trading cluster",
             })
         st.dataframe(pd.DataFrame(cluster_records), width='stretch')

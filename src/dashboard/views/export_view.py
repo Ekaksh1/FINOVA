@@ -15,7 +15,7 @@ from src.dashboard.pdf_generator import generate_executive_pdf
 
 def render_export_view():
     """Render file upload, ingestion, and executive PDF/Excel export hub."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">📊 Data Hub & Executive Export Center</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">Data Hub & Executive Export Center</div>', unsafe_allow_html=True)
     st.caption("Drag-and-drop dataset ingestion, one-click PDF executive report generation & multi-sheet Excel exports")
 
     data_engine = st.session_state.get("data_engine")
@@ -28,7 +28,7 @@ def render_export_view():
 
     with col_up:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Custom Dataset Ingestion", "Upload custom CSV or Excel transaction files", "📥")
+        render_glass_card("Custom Dataset Ingestion", "Upload custom CSV or Excel transaction files", "")
 
         uploaded_files = st.file_uploader(
             "Upload files",
@@ -66,7 +66,7 @@ def render_export_view():
                             records = df.to_dict(orient="records")
                             ingested = data_engine.ingest_transactions(records)
                             st.session_state.setdefault("ingested_files", []).append(uploaded_file.name)
-                            st.toast(f"Successfully ingested {len(ingested)} transactions from {uploaded_file.name}!", icon="✅")
+                            st.toast(f"Successfully ingested {len(ingested)} transactions from {uploaded_file.name}!", icon="")
                         else:
                             st.error("Pipeline not initialized. Run pipeline first.")
                 except Exception as exc:
@@ -75,7 +75,7 @@ def render_export_view():
 
     with col_exp:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Executive Summary Export", "Generate audit-ready PDF, Excel, and JSON packages", "📄")
+        render_glass_card("Executive Summary Export", "Generate audit-ready PDF, Excel, and JSON packages", "")
 
         if not data_engine or not data_engine.transactions:
             st.info("Run the pipeline first to generate executive exports.")
@@ -105,7 +105,7 @@ def render_export_view():
                             audit_entries=audit_entries,
                         )
                         st.download_button(
-                            label="⬇️ Download Executive PDF Report",
+                            label="Download Executive PDF Report",
                             data=pdf_bytes,
                             file_name=f"finova_executive_audit_report_{timestamp_str}.pdf",
                             mime="application/pdf",
@@ -132,7 +132,7 @@ def render_export_view():
                             pd.DataFrame([e.model_dump(mode="json") for e in audit_entries]).to_excel(writer, sheet_name="Audit Log", index=False)
 
                     st.download_button(
-                        label="⬇️ Download Excel Workbook (.xlsx)",
+                        label="Download Excel Workbook (.xlsx)",
                         data=output.getvalue(),
                         file_name=f"finova_workbook_{timestamp_str}.xlsx",
                         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -146,7 +146,7 @@ def render_export_view():
                     csv_buf = io.StringIO()
                     txn_df.to_csv(csv_buf, index=False)
                     st.download_button(
-                        label="⬇️ Download CSV File",
+                        label="Download CSV File",
                         data=csv_buf.getvalue(),
                         file_name=f"finova_transactions_{timestamp_str}.csv",
                         mime="text/csv",
@@ -165,7 +165,7 @@ def render_export_view():
                     }
                     json_str = pd.io.json.dumps(export_data, default=str)
                     st.download_button(
-                        label="⬇️ Download JSON Package",
+                        label="Download JSON Package",
                         data=json_str,
                         file_name=f"finova_package_{timestamp_str}.json",
                         mime="application/json",

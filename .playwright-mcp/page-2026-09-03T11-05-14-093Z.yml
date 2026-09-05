@@ -1,0 +1,7 @@
+- banner [ref=f2e4]:
+  - generic [ref=f2e7]:
+    - generic [ref=f2e9]:
+      - img "Running..." [ref=f2e10]
+      - button "Stop" [ref=f2e15] [cursor=pointer]
+    - button "Deploy" [ref=f2e17] [cursor=pointer]
+    - button "Main menu" [ref=f2e21] [cursor=pointer]

@@ -1,0 +1,46 @@
+- generic [ref=f2e2]:
+  - generic [ref=f2e35]:
+    - generic [ref=f2e42]:
+      - generic [ref=f2e43]: FINOVA
+      - generic [ref=f2e44]: AI Finance Controller
+    - generic [ref=f2e50]: Scenario Presets
+    - group [ref=f2e58]:
+      - combobox "Scenario" [ref=f2e59]: Standard Business Day
+      - button "Open" [ref=f2e60] [cursor=pointer]
+    - group [ref=f2e66]:
+      - generic "keyboard_arrow_right Pipeline Hyperparameters" [ref=f2e67] [cursor=pointer]:
+        - generic [ref=f2e68]:
+          - generic [ref=f2e69]: keyboard_arrow_right
+          - paragraph [ref=f2e73]: Pipeline Hyperparameters
+    - button [ref=f2e76] [cursor=pointer]:
+      - paragraph [ref=f2e81]: Run Financial Pipeline
+    - paragraph [ref=f2e91]: FINOVA Cockpit v0.1.0 • Core Engine Active
+    - generic [ref=f2e97]: Theme
+    - group [ref=f2e105]:
+      - combobox "Dashboard Theme" [ref=f2e106]: Obsidian
+      - button "Open" [ref=f2e107] [cursor=pointer]
+  - generic [ref=f2e113]:
+    - generic [ref=f2e118]:
+      - generic [ref=f2e121]:
+        - generic [ref=f2e122]: FINOVA
+        - generic [ref=f2e123]: Intelligent Financial Control & Risk Intelligence Platform
+      - generic [ref=f2e124]:
+        - generic [ref=f2e125]:
+          - text: "Scenario:"
+          - generic [ref=f2e126]: Standard Business Day
+        - generic [ref=f2e127]: STANDBY / AWAITING PIPELINE
+    - generic [ref=f2e134]:
+      - generic [ref=f2e135]: Welcome to FINOVA Cockpit
+      - generic [ref=f2e136]: From raw financial transactions to intelligent control. Execute 3-way continuous reconciliation, unsupervised ML anomaly detection, SOX-404 governance, and autonomous AI investigations.
+    - generic [ref=f2e138]:
+      - generic [ref=f2e145]:
+        - generic [ref=f2e146]: 3-Way Reconciliation
+        - generic [ref=f2e147]: Continuous matching across internal ledger, payment gateways, and bank settlement statements with interactive Sankey flow.
+      - generic [ref=f2e154]:
+        - generic [ref=f2e155]: ML Anomaly & Risk Engine
+        - generic [ref=f2e156]: Isolation Forest, PCA 2D/3D feature clustering, and multi-factor risk quantification prioritizing high-exposure events.
+      - generic [ref=f2e163]:
+        - generic [ref=f2e164]: Autonomous AI Controller
+        - generic [ref=f2e165]: Agentic Chain-of-Thought (CoT) forensic investigations, tool execution traces, and instant 1-click quarantine triage.
+    - button [active] [ref=f2e172] [cursor=pointer]:
+      - paragraph [ref=f2e177]: Initialize & Run Financial Pipeline

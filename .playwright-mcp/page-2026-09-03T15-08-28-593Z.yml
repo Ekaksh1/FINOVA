@@ -1,0 +1,46 @@
+- generic [ref=e2]:
+  - generic [ref=e11]:
+    - generic [ref=e18]:
+      - generic [ref=e19]: FINOVA
+      - generic [ref=e20]: AI Finance Controller
+    - generic [ref=e26]: Scenario Presets
+    - group [ref=e34]:
+      - combobox "Scenario" [ref=e35]: Standard Business Day
+      - button "Open" [ref=e36] [cursor=pointer]
+    - group [ref=e42]:
+      - generic "keyboard_arrow_right Pipeline Hyperparameters" [ref=e43] [cursor=pointer]:
+        - generic [ref=e44]:
+          - generic [ref=e45]: keyboard_arrow_right
+          - paragraph [ref=e49]: Pipeline Hyperparameters
+    - button [ref=e52] [cursor=pointer]:
+      - paragraph [ref=e57]: Run Financial Pipeline
+    - paragraph [ref=e67]: FINOVA Cockpit v0.1.0 • Core Engine Active
+    - generic [ref=e73]: Theme
+    - group [ref=e81]:
+      - combobox "Dashboard Theme" [ref=e82]: Obsidian
+      - button "Open" [ref=e83] [cursor=pointer]
+  - generic [ref=e89]:
+    - generic [ref=e94]:
+      - generic [ref=e97]:
+        - generic [ref=e98]: FINOVA
+        - generic [ref=e99]: Intelligent Financial Control & Risk Intelligence Platform
+      - generic [ref=e100]:
+        - generic [ref=e101]:
+          - text: "Scenario:"
+          - generic [ref=e102]: Standard Business Day
+        - generic [ref=e103]: STANDBY / AWAITING PIPELINE
+    - generic [ref=e110]:
+      - generic [ref=e111]: Welcome to FINOVA Cockpit
+      - generic [ref=e112]: From raw financial transactions to intelligent control. Execute 3-way continuous reconciliation, unsupervised ML anomaly detection, SOX-404 governance, and autonomous AI investigations.
+    - generic [ref=e114]:
+      - generic [ref=e121]:
+        - generic [ref=e122]: 3-Way Reconciliation
+        - generic [ref=e123]: Continuous matching across internal ledger, payment gateways, and bank settlement statements with interactive Sankey flow.
+      - generic [ref=e130]:
+        - generic [ref=e131]: ML Anomaly & Risk Engine
+        - generic [ref=e132]: Isolation Forest, PCA 2D/3D feature clustering, and multi-factor risk quantification prioritizing high-exposure events.
+      - generic [ref=e139]:
+        - generic [ref=e140]: Autonomous AI Controller
+        - generic [ref=e141]: Agentic Chain-of-Thought (CoT) forensic investigations, tool execution traces, and instant 1-click quarantine triage.
+    - button [active] [ref=e148] [cursor=pointer]:
+      - paragraph [ref=e153]: Initialize & Run Financial Pipeline

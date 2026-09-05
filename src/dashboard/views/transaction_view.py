@@ -16,7 +16,7 @@ from src.dashboard.components import (
 
 def render_transaction_view():
     """Render 360° transaction explorer and interactive inspection drawer."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">🔍 360° Transaction Explorer & Inspector</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">360° Transaction Explorer & Inspector</div>', unsafe_allow_html=True)
     st.caption("Deep inspection, multi-dimensional search, feature-level anomaly breakdown, and instant quarantine actions")
 
     data_engine = st.session_state.get("data_engine")
@@ -31,7 +31,7 @@ def render_transaction_view():
     risk_map = {r.transaction_id: r for r in risks}
 
     # Filters Bar
-    with st.expander("⚙️ Advanced Filter Panel", expanded=False):
+    with st.expander("Advanced Filter Panel", expanded=False):
         c1, c2, c3 = st.columns(3)
         with c1:
             search_query = st.text_input("Search ID / Customer / Merchant", placeholder="e.g. TX_..., CUST_..., MERCH_...")
@@ -46,9 +46,9 @@ def render_transaction_view():
         with r2:
             max_amt = st.number_input("Max Amount (₹)", value=2000000.0, step=1000.0)
         with r3:
-            anomaly_only = st.checkbox("⚠️ Anomalies Only", value=False)
+            anomaly_only = st.checkbox("Anomalies Only", value=False)
         with r4:
-            high_risk_only = st.checkbox("🚨 High/Critical Risk Only", value=False)
+            high_risk_only = st.checkbox("High/Critical Risk Only", value=False)
 
     # Filter transactions
     filtered_txns = data_engine.transactions
@@ -77,7 +77,7 @@ def render_transaction_view():
 
     with col_table:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Transaction Data Grid", "Click any row or select in dropdown to inspect", "📋")
+        render_glass_card("Transaction Data Grid", "Click any row or select in dropdown to inspect", "")
 
         table_rows = []
         for t in filtered_txns[:300]:
@@ -114,7 +114,7 @@ def render_transaction_view():
 
     with col_drawer:
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("360° Transaction Inspector", "Detailed forensic intelligence on selected record", "🔬")
+        render_glass_card("360° Transaction Inspector", "Detailed forensic intelligence on selected record", "")
 
         # Select Transaction to Inspect
         selectable_ids = [t.transaction_id for t in filtered_txns[:100]] if filtered_txns else [t.transaction_id for t in data_engine.transactions[:100]]
@@ -153,7 +153,7 @@ def render_transaction_view():
                 <div style="padding: 0.6rem; background: rgba(99, 102, 241, 0.06); border-radius: 0.5rem; border: 1px solid rgba(99, 102, 241, 0.2); text-align: center;">
                     <div style="font-size: 0.68rem; color: #a5b4fc; text-transform: uppercase;">Anomaly Score</div>
                     <div style="font-family: 'JetBrains Mono'; font-size: 1.1rem; font-weight: 800; color: {'#f43f5e' if sel_anomaly and sel_anomaly.is_anomaly else '#34d399'};">
-                        {sel_anomaly.anomaly_score:.3f if sel_anomaly else 0.0}
+                        { (sel_anomaly.anomaly_score if sel_anomaly else 0.0):.3f}
                     </div>
                 </div>
                 <div style="padding: 0.6rem; background: rgba(244, 63, 94, 0.06); border-radius: 0.5rem; border: 1px solid rgba(244, 63, 94, 0.2); text-align: center;">
@@ -177,27 +177,27 @@ def render_transaction_view():
             st.markdown('<div style="font-size: 0.8rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.4rem;">Take Action:</div>', unsafe_allow_html=True)
             act_col1, act_col2, act_col3, act_col4 = st.columns(4)
             with act_col1:
-                if st.button("✓ Approve", key=f"btn_app_{selected_txn.transaction_id}"):
+                if st.button("Approve", key=f"btn_app_{selected_txn.transaction_id}"):
                     st.session_state.setdefault("approved_transactions", []).append(selected_txn.transaction_id)
-                    st.toast(f"Approved {selected_txn.transaction_id}", icon="✅")
+                    st.toast(f"Approved {selected_txn.transaction_id}", icon="")
                     st.rerun()
             with act_col2:
-                if st.button("❄ Freeze", key=f"btn_frz_{selected_txn.transaction_id}"):
+                if st.button("Freeze", key=f"btn_frz_{selected_txn.transaction_id}"):
                     st.session_state.setdefault("frozen_transactions", []).append(selected_txn.transaction_id)
-                    st.toast(f"Frozen {selected_txn.transaction_id}", icon="❄️")
+                    st.toast(f"Frozen {selected_txn.transaction_id}", icon="")
                     st.rerun()
             with act_col3:
-                if st.button("⚑ Flag AML", key=f"btn_flg_{selected_txn.transaction_id}"):
+                if st.button("Flag AML", key=f"btn_flg_{selected_txn.transaction_id}"):
                     st.session_state.setdefault("flagged_transactions", []).append(selected_txn.transaction_id)
-                    st.toast(f"Flagged for AML review {selected_txn.transaction_id}", icon="🚩")
+                    st.toast(f"Flagged for AML review {selected_txn.transaction_id}", icon="")
                     st.rerun()
             with act_col4:
-                if st.button("✕ Block", key=f"btn_blk_{selected_txn.transaction_id}"):
+                if st.button("Block", key=f"btn_blk_{selected_txn.transaction_id}"):
                     controller = st.session_state.get("controller_tool")
                     if controller:
                         controller.act(selected_txn.transaction_id, "block")
                     st.session_state.setdefault("blocked_transactions", []).append(selected_txn.transaction_id)
-                    st.toast(f"Blocked and quarantined {selected_txn.transaction_id}", icon="🚫")
+                    st.toast(f"Blocked and quarantined {selected_txn.transaction_id}", icon="")
                     st.rerun()
 
         st.markdown('</div>', unsafe_allow_html=True)

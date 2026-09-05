@@ -26,7 +26,7 @@ def _run_async(coro):
 
 def render_ai_controller_view():
     """Render the Autonomous AI Controller investigation workspace."""
-    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">🤖 Autonomous AI Finance Controller Studio</div>', unsafe_allow_html=True)
+    st.markdown('<div class="finova-card-title" style="font-size: 1.4rem; margin-bottom: 0.25rem;">Autonomous AI Finance Controller Studio</div>', unsafe_allow_html=True)
     st.caption("Agentic reasoning, multi-turn tool calling, Chain-of-Thought (CoT) investigation & automated policy actions")
 
     true_llm_agent = st.session_state.get("true_llm_agent")
@@ -39,18 +39,18 @@ def render_ai_controller_view():
 
     # Executive Investigation Prompt Studio
     st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-    render_glass_card("Autonomous Investigation Studio", "Enter a natural language inquiry or click a quick prompt", "⚡")
+    render_glass_card("Autonomous Investigation Studio", "Enter a natural language inquiry or click a quick prompt", "")
 
     st.markdown('<div style="font-size: 0.78rem; font-weight: 700; color: #a5b4fc; margin-bottom: 0.4rem;">Executive Quick Prompts:</div>', unsafe_allow_html=True)
     col_qp1, col_qp2, col_qp3 = st.columns(3)
     with col_qp1:
-        if st.button("🚨 Investigate Top 5 Critical Risks", width='stretch'):
+        if st.button("Investigate Top 5 Critical Risks", width='stretch'):
             st.session_state.investigation_query = "Analyze top high risk transactions, quantify financial exposure, and recommend quarantine actions."
     with col_qp2:
-        if st.button("🕸️ Audit Merchant Collusion", width='stretch'):
+        if st.button("Audit Merchant Collusion", width='stretch'):
             st.session_state.investigation_query = "Investigate potential mule accounts and merchant collusion rings in current batch."
     with col_qp3:
-        if st.button("📜 Evaluate SOX Deficiencies", width='stretch'):
+        if st.button("Evaluate SOX Deficiencies", width='stretch'):
             st.session_state.investigation_query = "Audit transactions against SOX-404 and AML controls and list critical violations."
 
     query_input = st.text_input(
@@ -60,7 +60,7 @@ def render_ai_controller_view():
         key="ai_query_input_field",
     )
 
-    if st.button("🚀 Run Autonomous AI Investigation", type="primary", width='stretch'):
+    if st.button("Run Autonomous AI Investigation", type="primary", width='stretch'):
         with st.spinner("AI Controller is analyzing data, executing tools, and evaluating policies..."):
             try:
                 result = _run_async(true_llm_agent.investigate(query_input))
@@ -79,7 +79,7 @@ def render_ai_controller_view():
             st.markdown(f"""
             <div style="padding: 1rem; background: rgba(139, 92, 246, 0.08); border-left: 4px solid #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 0.75rem; margin-bottom: 1rem;">
                 <div style="font-weight: 700; color: #c084fc; font-size: 0.85rem; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.4rem;">
-                    <span>🧠</span> Chain-of-Thought (CoT) Reasoning Trace
+                    Chain-of-Thought (CoT) Reasoning Trace
                 </div>
                 <div style="font-size: 0.82rem; color: #e2e8f0; line-height: 1.45; white-space: pre-wrap;">
 {latest_result.thought}
@@ -91,7 +91,7 @@ def render_ai_controller_view():
         st.markdown(f"""
         <div style="padding: 1.1rem; background: rgba(16, 185, 129, 0.06); border-left: 4px solid #10b981; border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 0.75rem; margin-bottom: 1rem;">
             <div style="font-weight: 700; color: #34d399; font-size: 0.9rem; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
-                <span>🎯</span> Synthesized Executive Findings & Actions
+                    Synthesized Executive Findings & Actions
             </div>
             <div style="font-size: 0.85rem; color: #f8fafc; line-height: 1.5; white-space: pre-wrap;">
 {latest_result.content}
@@ -101,7 +101,7 @@ def render_ai_controller_view():
 
         # Tool Execution Trace Accordion
         if latest_result.tool_calls_executed:
-            with st.expander(f"🛠️ Executed Tool Calls ({len(latest_result.tool_calls_executed)} tool invocations)", expanded=False):
+            with st.expander(f"Executed Tool Calls ({len(latest_result.tool_calls_executed)} tool invocations)", expanded=False):
                 for idx, t_call in enumerate(latest_result.tool_calls_executed):
                     st.markdown(f"""
                     <div style="padding: 0.6rem 0.8rem; background: rgba(255,255,255,0.02); border-radius: 0.5rem; margin-bottom: 0.4rem; font-size: 0.78rem;">
@@ -115,14 +115,14 @@ def render_ai_controller_view():
     if data_engine and data_engine.transactions:
         st.markdown('<div class="finova-divider"></div>', unsafe_allow_html=True)
         st.markdown('<div class="finova-card-static">', unsafe_allow_html=True)
-        render_glass_card("Forensic Deep-Dive by Transaction", "Generate targeted explanations, prioritization, and recommendations", "🔬")
+        render_glass_card("Forensic Deep-Dive by Transaction", "Generate targeted explanations, prioritization, and recommendations", "")
 
         txn_ids = [t.transaction_id for t in data_engine.transactions[:100]]
         selected_txn = st.selectbox("Select Transaction for Deep Forensic Analysis", txn_ids)
 
         c_act1, c_act2, c_act3 = st.columns(3)
         with c_act1:
-            if st.button(f"🔍 Explain {selected_txn}", width='stretch'):
+            if st.button(f"Explain {selected_txn}", width='stretch'):
                 with st.spinner("Generating forensic explanation..."):
                     try:
                         res = _run_async(true_llm_agent.investigate(f"Explain transaction {selected_txn} in full forensic detail"))
@@ -131,7 +131,7 @@ def render_ai_controller_view():
                         st.error(f"Error: {exc}")
 
         with c_act2:
-            if st.button(f"📊 Prioritize {selected_txn}", width='stretch'):
+            if st.button(f"Prioritize {selected_txn}", width='stretch'):
                 with st.spinner("Calculating risk priority..."):
                     try:
                         res = _run_async(true_llm_agent.investigate(f"Prioritize risk triage for transaction {selected_txn}"))
@@ -140,7 +140,7 @@ def render_ai_controller_view():
                         st.error(f"Error: {exc}")
 
         with c_act3:
-            if st.button(f"💡 Recommend Action {selected_txn}", width='stretch'):
+            if st.button(f"Recommend Action {selected_txn}", width='stretch'):
                 with st.spinner("Synthesizing recommendation..."):
                     try:
                         res = _run_async(true_llm_agent.investigate(f"Recommend action for transaction {selected_txn}"))
