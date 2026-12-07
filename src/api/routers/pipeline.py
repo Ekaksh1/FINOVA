@@ -23,6 +23,7 @@ async def run_pipeline_async(
     repo: AsyncSupabaseRepository,
 ) -> PipelineResponse:
     """Execute the full FINOVA pipeline asynchronously."""
+    from src.engine.anomaly_detector import AnomalyDetector
     from src.engine.controller_tool import ControllerTool
     from src.engine.data_engine import FinancialDataEngine
     from src.engine.reconciliation import ReconciliationEngine
@@ -101,11 +102,10 @@ async def run_pipeline_async(
         anomaly_results=anomaly_results,
         risk_assessments=risk_assessments,
         reconciliation_summary=recon_summary,
-        audit_entries=true_llm_agent.get_audit_entries()[:],
+        audit_entries=true_llm_agent.get_audit_entries() if true_llm_agent else [],
         tool_calls=controller_tool.get_tool_call_history()[:],
         last_run_at=time.time(),
         last_run_duration=time.perf_counter() - start_time,
-        is_running=False,
     )
 
     if repo.available:
@@ -114,7 +114,7 @@ async def run_pipeline_async(
             repo.save_anomaly_results(anomaly_results),
             repo.save_risk_assessments(risk_assessments),
             repo.save_reconciliation_matches(recon_engine.get_matches()),
-            repo.save_audit_entries(true_llm_agent.get_audit_entries()),
+            repo.save_audit_entries(true_llm_agent.get_audit_entries() if true_llm_agent else []),
         )
     controller_tool.flush_tool_calls()
 
@@ -142,7 +142,10 @@ async def run_pipeline(
             status_code=status.HTTP_409_CONFLICT,
             detail="Pipeline is already running. Wait for it to complete.",
         )
-    return await run_pipeline_async(request, repo)
+    try:
+        return await run_pipeline_async(request, repo)
+    finally:
+        pipeline_state.is_running = False
 
 
 @router.get("/status")

@@ -320,7 +320,11 @@ class ControllerTool(IControllerTool):
         }
 
     def act(self, transaction_id: str, action: str) -> Dict[str, Any]:
-        if action == "block":
+        if action == "block_and_investigate":
+            alert_id = self.create_alert(transaction_id, "critical")
+            approval_id = self.request_human_approval(transaction_id, "Investigation required")
+            return {"transaction_id": transaction_id, "action": action, "alert_id": alert_id, "approval_id": approval_id, "status": "blocked"}
+        elif action == "block":
             alert_id = self.create_alert(transaction_id, "critical")
             return {"transaction_id": transaction_id, "action": "block", "alert_id": alert_id, "status": "blocked"}
         elif action == "investigate":
@@ -338,7 +342,7 @@ class ControllerTool(IControllerTool):
         current_risk = risk.risk_score if risk else 0.0
         anomaly = self.anomaly_detector.get_all_anomaly_results().get(transaction_id) if self.anomaly_detector else None
         is_anomaly = anomaly.is_anomaly if anomaly else False
-        if action_taken == "block" and current_risk >= 75.0:
+        if action_taken in ("block", "block_and_investigate") and current_risk >= 75.0:
             outcome = "successful"
         elif action_taken == "investigate" and current_risk >= 50.0:
             outcome = "successful"

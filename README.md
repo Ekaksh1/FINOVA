@@ -1,100 +1,121 @@
-# FINOVA — Intelligent Financial Control & Risk Intelligence Platform
+# FINOVA: Financial Control and Risk Intelligence Platform
+
+A Python prototype that reconciles transactions, flags anomalies, scores risk and lets an LLM agent investigate the results, all on synthetic data.
 
 **From financial transactions to intelligent control.**
 
-## Overview
+## What it does
 
-FINOVA is a production-inspired AI financial control system designed to help businesses continuously monitor financial activity, identify anomalies, reconcile financial records, quantify risk, and provide explainable AI-assisted recommendations.
+It is built around five questions: What happened? Is something wrong? How serious is it? Why did it happen? What should be done next?
 
-It answers five fundamental questions:
-1. **What happened?**
-2. **Is something wrong?**
-3. **How serious is it?**
-4. **Why did it happen?**
-5. **What should be done next?**
+- **Synthetic ledger:** seeded generator for customers, merchants, transactions, invoices, payments, refunds and settlements, with labelled injected anomalies.
+- **Reconciliation:** matches transaction to payment, payment to invoice, and invoice to settlement.
+- **Anomaly detection:** Isolation Forest and PCA reconstruction error, alongside rule-based signals.
+- **Risk scoring:** weighted anomaly, financial, behavioural and context factors.
+- **Graph checks:** cycles, mule-account patterns, merchant clusters and PageRank over customer/merchant links.
+- **Policy checks:** rule evaluation with keyword-overlap policy search.
+- **LLM agent:** a reason-and-act tool-calling loop with OpenAI, Anthropic or Ollama providers.
+- **Interfaces:** Streamlit dashboard, FastAPI service with Stripe/Razorpay-style webhook endpoints, optional Supabase persistence.
 
-## Quick Start
+## Architecture
 
-### Prerequisites
+```mermaid
+flowchart LR
+    G[Synthetic data engine] --> R[Reconciliation]
+    G --> A[Anomaly detection]
+    R --> S[Risk engine]
+    A --> S
+    S --> T[Controller tools]
+    T <--> L[LLM agent]
+    T --> UI[Streamlit dashboard]
+    T --> API[FastAPI]
+    S -.optional.-> DB[(Supabase)]
+```
 
-- Python 3.10+
-- pip
+## Tech stack
 
-### Installation
+Python 3.10+, Pandas, NumPy, Pydantic, scikit-learn, FastAPI, Uvicorn, Streamlit, Plotly, OpenAI and Anthropic SDKs, Ollama over HTTP, Supabase (Postgres), pytest.
+
+## Setup
+
+Run all commands from the repository root.
 
 ```bash
-pip install -r requirements.txt
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+pip install reportlab openpyxl streamlit-option-menu   # PDF export, Excel export, nicer menu
 ```
 
-### Run Architecture Verification
+Dependencies live in `pyproject.toml`; `pip install -r requirements.txt` installs the same runtime set.
+
+### Run
 
 ```bash
-python scripts/demo.py
+streamlit run src/dashboard/app.py
+python -m src.api.run                       # API docs at http://localhost:8000/docs
+python scripts/demo.py                      # end-to-end run on 200 synthetic transactions
+python scripts/demo.py evaluate 42 500      # metrics: seed, transaction count
+python -m pytest
 ```
 
-This will print the system architecture, loaded schemas, interfaces, and configuration.
+### Optional configuration
 
-## Project Structure
+Settings are read from the environment or a `.env.local` file.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `LLM_PROVIDER` | `ollama`, `openai` or `anthropic` | `ollama` |
+| `LLM_MODEL` | model name | `llama3.2` |
+| `LLM_API_KEY` | key for hosted providers | unset |
+| `OLLAMA_BASE_URL` | Ollama server | `http://localhost:11434` |
+| `SUPABASE_URL`, `SUPABASE_KEY` | enable persistence | unset |
+
+The agent needs a reachable LLM; the demo skips that step if there is none. For Supabase, apply `migrations/supabase_schema.sql` (includes tenant columns and row-level security policies).
+
+## Project structure
 
 ```
-FINOVA/
-├── src/
-│   ├── models/              # Data schemas and result models
-│   │   ├── schemas.py       # Core entity schemas (Transaction, Customer, etc.)
-│   │   └── results.py       # Detection, risk, reconciliation results
-│   ├── interfaces/          # Abstract contracts between modules
-│   │   ├── data_contracts.py
-│   │   └── controller_interface.py
-│   ├── engine/              # Core engines (data, reconciliation, anomaly, risk, controller)
-│   ├── evaluation/          # Evaluation & reporting
-│   ├── api/                 # FastAPI REST backend
-│   │   ├── main.py          # FastAPI app entry
-│   │   └── routers/         # API route handlers
-│   ├── dashboard/           # Streamlit dashboard
-│   ├── llm_agent/           # True LLM Agent controller & providers
-│   └── persistence/         # Supabase repositories
-├── config/
-│   └── settings.py          # System configuration
-├── docs/
-│   ├── architecture.md      # System architecture
-│   ├── data_contracts.md    # Inter-module data contracts
-│   └── evaluation_methodology.md  # Evaluation framework
-├── tests/
-│   ├── unit/                # Unit tests
-│   └── integration/         # Integration tests
-├── scripts/
-│   ├── demo.py              # Architecture verification
-│   └── run_evaluation.py    # Evaluation runner
-├── migrations/
-│   └── supabase_schema.sql  # Database schema
-├── logs/                    # Evaluation logs
-├── requirements.txt         # Python dependencies
-├── pyproject.toml           # Project metadata
-└── README.md
+src/
+  engine/       data generation, reconciliation, anomaly, risk, graph, policy, controller tools
+  llm_agent/    agent loop, tool registry, providers
+  api/          FastAPI app and routers
+  dashboard/    Streamlit app and views
+  evaluation/   metrics against injected ground truth
+  models/       Pydantic schemas and result types
+  interfaces/   contracts between modules
+  persistence/  Supabase repositories
+config/         settings
+scripts/        demo and evaluation runners
+tests/unit/     unit tests
+docs/           architecture, data contracts, evaluation methodology
+migrations/     Supabase SQL
 ```
 
-## Development Phases
+## Current results
 
-| Phase | Module | Duration | Status |
-|-------|--------|----------|--------|
-| 0 | Architecture | 1 day | ✅ Complete |
-| 1 | Financial Dataset | 2–4 days | ✅ Complete |
-| 2 | Reconciliation Engine | 3–4 days | ✅ Complete |
-| 3 | ML Anomaly Detection | 4–6 days | ✅ Complete |
-| 4 | Risk Engine | 2–3 days | ✅ Complete |
-| 5 | AI Finance Controller | 4–6 days | ✅ Complete |
-| 6 | Dashboard | 3–4 days | ✅ Complete |
-| 7 | Evaluation & Finalization | 2–3 days | ✅ Complete |
+Seed 42, 500 synthetic transactions. Anomaly detection is well below its targets.
 
-## Technology Stack
+| Metric | Result | Target |
+|---|---|---|
+| Anomaly precision | 0.60 | > 0.85 |
+| Anomaly recall | 0.12 | > 0.80 |
+| Anomaly F1 | 0.20 | > 0.82 |
+| Anomaly AUROC | 0.76 | > 0.90 |
+| False positive rate | 0.004 | < 0.05 |
+| Reconciliation false match rate | 5.2% | < 1% |
 
-- **Data:** Pandas, Pydantic, SQLAlchemy
-- **ML:** Scikit-learn, NumPy, SciPy
-- **AI:** LLM with structured outputs and tool calling
-- **Backend:** FastAPI
-- **Frontend:** Streamlit
-- **Visualization:** Plotly
+## Known limitations
+
+- Data is synthetic. Nothing here has been validated on real financial records.
+- Webhook signature verification is inactive: the webhook secrets it looks for are not defined in settings.
+- The API has no authentication, allows all CORS origins and binds to `0.0.0.0`. Run it locally only.
+- API state is held in memory, per process.
+- Policy retrieval is keyword overlap, not embedding-based retrieval.
+- The agent is given every public controller method as a tool, including actions; there is no enforced approval gate.
+- `package.json` lists JavaScript packages, but the repository has no JavaScript front end.
 
 ## License
 
-Internal project — All rights reserved.
+Internal project. All rights reserved.

@@ -379,7 +379,11 @@ class AIFinanceController(IAIFinanceController):
         reasoning = f"Execute action '{action}' on transaction {transaction_id}"
         self._log_audit(AuditAction.ACT, transaction_id, f"Act: {action} on {transaction_id}", analysis=reasoning)
 
-        if action == "block":
+        if action == "block_and_investigate":
+            alert_id = self.tool.create_alert(transaction_id, "critical")
+            approval_id = self.tool.request_human_approval(transaction_id, "Investigation required")
+            result = {"transaction_id": transaction_id, "action": action, "alert_id": alert_id, "approval_id": approval_id, "status": "blocked"}
+        elif action == "block":
             alert_id = self.tool.create_alert(transaction_id, "critical")
             result = {"transaction_id": transaction_id, "action": "block", "alert_id": alert_id, "status": "blocked"}
         elif action == "investigate":
@@ -405,7 +409,7 @@ class AIFinanceController(IAIFinanceController):
         anomaly = self.tool.anomaly_detector.get_all_anomaly_results().get(transaction_id) if self.tool.anomaly_detector else None
         is_anomaly = anomaly.is_anomaly if anomaly else False
 
-        if action_taken == "block" and current_risk >= 75.0:
+        if action_taken in ("block", "block_and_investigate") and current_risk >= 75.0:
             outcome = "successful"
         elif action_taken == "investigate" and current_risk >= 50.0:
             outcome = "successful"

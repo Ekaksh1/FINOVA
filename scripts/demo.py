@@ -3,6 +3,7 @@ FINOVA — Intelligent Financial Control & Risk Intelligence Platform
 Entry point demonstrating the system architecture and running a full pipeline.
 """
 
+import asyncio
 import sys
 from pathlib import Path
 
@@ -161,9 +162,15 @@ def run_full_pipeline_demo():
     )
     true_llm_agent.bind_tool_controller(tool)
 
-    investigation = true_llm_agent.investigate("analyze high risk transactions and recommend actions")
-    print(f"Controller Investigation: {investigation.content or investigation.thought}")
+    try:
+        investigation = asyncio.run(
+            true_llm_agent.investigate("analyze high risk transactions and recommend actions")
+        )
+        print(f"Controller Investigation: {investigation.content or investigation.thought}")
+    except Exception as exc:
+        print(f"Controller Investigation: skipped, LLM provider unavailable ({exc})")
 
+    top_txn_ids = [r.transaction_id for r in risk_engine.get_high_risk_transactions(min_score=50.0)]
     prioritized = tool.prioritize(top_txn_ids)
     if prioritized:
         top = prioritized[0]
